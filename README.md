@@ -16,8 +16,10 @@ See [the source-grounded roadmap](docs/OMEGACLAW_ROADMAP.md) and [the architectu
 | --- | --- | --- |
 | Next.js dashboard | `frontend/` | Portfolio overview, live-style market chart, order ticket, AI quant feed, bilingual copilot shell |
 | Rust gateway | `backend/` | Axum API, CORS, order validation, price proxy contract, quant analysis contract |
-| Quant adapter | `services/` | Deterministic demo factors with a seam for licensed WorldQuant Brain credentials |
+| Quant adapter | `services/` | Compatibility adapter; the Phase 1 baseline lives in `phase1/quant_baseline.py` |
 | MeTTa reasoner | `metta/` | Volatility, risk tolerance, liquidity, and explainability rules |
+| Phase 1/2 engine | `phase1/`, `packages/` | Public-data replay, quant baseline, typed risk, bounded coordinator, paper simulation, and evidence |
+| Evaluations | `evals/` | Bounded OmegaClaw safety and authority cases |
 
 ## Product boundaries
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from decimal import Decimal, getcontext
 from typing import Iterable
+from uuid import NAMESPACE_URL, uuid5
 
 from .market_data import MarketPoint
 from .replay import prices_by_symbol
@@ -79,7 +80,7 @@ def generate(points: Iterable[MarketPoint], momentum_window: int = 6, minimum_po
         )
         disagreement = abs(momentum - volatility_score) / Decimal("2")
         proposals.append(asdict(SignalProposal(
-            decision_id=f"replay-{symbol.lower()}-{decision_time.replace(':', '').replace('-', '')}",
+            decision_id=str(uuid5(NAMESPACE_URL, f"omegaclaw:signal:{symbol}:{decision_time}")),
             environment="paper",
             instrument=symbol,
             decision_time=decision_time,

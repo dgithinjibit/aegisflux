@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omegaclaw.local/schemas/risk-decision.schema.json",
+  "title": "OmegaClaw Risk Decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decision_id", "status", "proposed_target", "approved_target", "limit_snapshot", "policy_version", "policy_hash", "facts", "reason_codes", "proof", "expires_at", "integrity_hash"],
+  "properties": {
+    "decision_id": { "type": "string", "format": "uuid" },
+    "status": { "enum": ["approved", "reduced", "blocked"] },
+    "proposed_target": { "type": "string" },
+    "approved_target": { "type": "string" },
+    "limit_snapshot": { "type": "object", "additionalProperties": { "type": ["string", "integer", "number"] } },
+    "policy_version": { "type": "string", "minLength": 1 },
+    "policy_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "facts": { "type": "object" },
+    "reason_codes": { "type": "array", "items": { "type": "string" } },
+    "proof": { "type": "object", "required": ["engine", "rules_evaluated", "explanation"], "properties": { "engine": { "type": "string" }, "rules_evaluated": { "type": "array", "items": { "type": "string" } }, "explanation": { "type": "string" } }, "additionalProperties": false },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "integrity_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

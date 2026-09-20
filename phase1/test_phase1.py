@@ -33,19 +33,19 @@ class Phase1Tests(unittest.TestCase):
         self.assertTrue(any(issue.code == "invalid_point" for issue in issues))
 
     def test_risk_fails_closed_for_stale_data_wrong_environment_and_kill(self):
-        decision = evaluate(RiskContext("testnet", "BTC", "0.2", "100", "0", data_fresh=False, kill_plane="global-stop"))
+        decision = evaluate(RiskContext("testnet", "BTC", "0.2", "100", "0", venue="testnet", decision_time="2026-09-20T17:00:00Z", data_fresh=False, kill_plane="global-stop"))
         self.assertEqual("blocked", decision.status)
         self.assertIn("ENVIRONMENT_NOT_PAPER", decision.reason_codes)
         self.assertIn("STALE_DATA", decision.reason_codes)
         self.assertIn("KILL_PLANE_ACTIVE", decision.reason_codes)
 
     def test_risk_approves_only_bounded_paper_target(self):
-        decision = evaluate(RiskContext("paper", "BTC", "0.2", "100", "0"))
+        decision = evaluate(RiskContext("paper", "BTC", "0.2", "100", "0", venue="paper", decision_time="2026-09-20T17:00:00Z"))
         self.assertEqual("approved", decision.status)
         self.assertEqual("0.2", decision.approved_target)
 
     def test_risk_blocks_when_metta_runtime_is_required_but_missing(self):
-        decision = evaluate(RiskContext("paper", "BTC", "0.2", "100", "0"), require_metta_runtime=True)
+        decision = evaluate(RiskContext("paper", "BTC", "0.2", "100", "0", venue="paper", decision_time="2026-09-20T17:00:00Z"), require_metta_runtime=True)
         self.assertEqual("blocked", decision.status)
         self.assertIn("METTA_RUNTIME_UNAVAILABLE", decision.reason_codes)
 

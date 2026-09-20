@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omegaclaw.local/schemas/risk-context.schema.json",
+  "title": "OmegaClaw Risk Context",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["environment", "instrument", "venue", "decision_time", "desired_target", "current_position", "price", "data_fresh", "data_quality", "kill_plane", "limits", "working_order_count", "policy_version"],
+  "properties": {
+    "environment": { "enum": ["research", "paper", "testnet", "live"] },
+    "instrument": { "type": "string", "minLength": 1 },
+    "venue": { "type": "string", "minLength": 1 },
+    "decision_time": { "type": "string", "format": "date-time" },
+    "desired_target": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "current_position": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "price": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "data_fresh": { "type": "boolean" },
+    "data_quality": { "enum": ["accepted", "quarantined", "duplicate", "gap_detected", "stale"] },
+    "kill_plane": { "enum": ["armed", "strategy-stop", "venue-stop", "global-stop", "cancel-flatten"] },
+    "working_order_count": { "type": "integer", "minimum": 0 },
+    "policy_version": { "type": "string", "minLength": 1 },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_target", "max_notional", "max_working_orders", "max_disagreement"],
+      "properties": {
+        "max_target": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+        "max_notional": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+        "max_working_orders": { "type": "integer", "minimum": 0 },
+        "max_disagreement": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" }
+      }
+    }
+  }
+}
