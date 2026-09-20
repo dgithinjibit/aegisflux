@@ -1,0 +1,61 @@
+version: 1
+
+roles:
+  omegaclaw:
+    allow:
+      - read_normalized_market_data
+      - request_quant_signal
+      - request_risk_evaluation
+      - explain_structured_decision
+      - create_paper_run
+    deny:
+      - read_secrets
+      - create_or_sign_venue_order
+      - edit_risk_policy
+      - override_risk_block
+      - restart_after_kill
+      - access_live_environment
+  quant:
+    allow:
+      - read_versioned_research_data
+      - emit_signal_proposal
+      - write_experiment_ledger
+    deny:
+      - read_secrets
+      - approve_risk
+      - create_execution_intent
+  risk:
+    allow:
+      - read_authoritative_ledger_snapshot
+      - evaluate_hard_limits
+      - evaluate_metta_policy
+      - emit_approved_reduced_or_blocked_decision
+    deny:
+      - read_venue_credentials
+      - submit_order
+      - mutate_policy_at_runtime
+  execution:
+    allow:
+      - consume_unexpired_risk_decision
+      - create_idempotent_paper_intent
+      - reconcile_paper_lifecycle
+    deny:
+      - exceed_approved_target
+      - approve_own_risk
+      - access_live_credentials
+      - retry_unknown_submission_without_reconciliation
+  research:
+    allow:
+      - read_historical_or_read_only_data
+      - run_replay
+      - write_research_artifacts
+    deny:
+      - read_order_credentials
+      - call_trading_endpoints
+
+invariants:
+  - natural_language_is_never_an_authority_boundary
+  - missing_facts_block
+  - policy_failures_block
+  - kill_plane_overrides_strategy
+  - live_environment_is_unavailable

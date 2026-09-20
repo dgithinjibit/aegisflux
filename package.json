@@ -1,8 +1,8 @@
 {
-  "name": "wealthapp-truemarkets",
+  "name": "omegaclaw",
   "private": true,
   "version": "0.1.0",
-  "description": "AI-powered non-custodial neobrokerage and quant advisor",
+  "description": "Autonomous quant decision agent and deterministic trading-control platform",
   "scripts": {
     "dev": "concurrently \"pnpm --dir frontend dev\" \"cargo run --manifest-path backend/Cargo.toml\"",
     "build": "pnpm --dir frontend build && cargo build --manifest-path backend/Cargo.toml",

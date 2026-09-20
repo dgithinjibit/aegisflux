@@ -1,0 +1,33 @@
+version: 1
+default_environment: paper
+fail_closed: true
+live_capability: disabled
+
+modes:
+  research:
+    market_data: historical_or_read_only
+    order_credentials: forbidden
+    execution: forbidden
+  paper:
+    market_data: replay_or_public_read_only
+    order_credentials: forbidden
+    execution: simulator_only
+  testnet:
+    market_data: documented_testnet_or_public_read_only
+    order_credentials: scoped_testnet_only
+    execution: disabled_until_adapter_contract_passes
+  live:
+    market_data: disabled
+    order_credentials: forbidden
+    execution: forbidden
+    enablement: requires_separate_live_capability_review
+
+required_context:
+  - environment
+  - venue_endpoint
+  - policy_version
+  - kill_plane_state
+  - credential_scope
+  - source_commit
+
+unknown_or_contradictory_context: block

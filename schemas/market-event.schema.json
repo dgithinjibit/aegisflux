@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omegaclaw.local/schemas/market-event.schema.json",
+  "title": "OmegaClaw Market Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "event_type", "venue", "instrument", "event_time", "available_at", "source_identity", "environment", "raw_payload_ref"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "enum": ["quote", "trade", "order_book_delta", "order_book_snapshot", "instrument_metadata", "market_status"] },
+    "venue": { "type": "string", "minLength": 1 },
+    "instrument": { "type": "string", "minLength": 1 },
+    "event_time": { "type": "string", "format": "date-time" },
+    "available_at": { "type": "string", "format": "date-time" },
+    "sequence": { "type": ["integer", "null"], "minimum": 0 },
+    "source_identity": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["research", "paper", "testnet", "live"] },
+    "quality": { "enum": ["accepted", "quarantined", "corrected", "duplicate", "gap_detected", "stale"] },
+    "raw_payload_ref": { "type": "string", "minLength": 1 },
+    "snapshot_id": { "type": ["string", "null"] }
+  }
+}
