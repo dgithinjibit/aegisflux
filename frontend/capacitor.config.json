@@ -1,0 +1,6 @@
+{
+  "appId": "com.wealthapp.truemarkets",
+  "appName": "WealthApp",
+  "webDir": "out",
+  "server": { "androidScheme": "https" }
+}

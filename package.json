@@ -1,0 +1,15 @@
+{
+  "name": "wealthapp-truemarkets",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-powered non-custodial neobrokerage and quant advisor",
+  "scripts": {
+    "dev": "concurrently \"pnpm --dir frontend dev\" \"cargo run --manifest-path backend/Cargo.toml\"",
+    "build": "pnpm --dir frontend build && cargo build --manifest-path backend/Cargo.toml",
+    "test": "cargo test --manifest-path backend/Cargo.toml && python3 -m unittest discover -s services -p 'test_*.py'",
+    "lint": "pnpm --dir frontend lint",
+    "format": "cargo fmt --manifest-path backend/Cargo.toml --all"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" },
+  "engines": { "node": ">=20" }
+}

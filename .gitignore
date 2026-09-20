@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+target/
+__pycache__/
+*.pyc
+.env
+.env.local
+.DS_Store
