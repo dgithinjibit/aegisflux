@@ -1,23 +1,38 @@
-; WealthApp risk reasoner — a small, explainable rule set for Hyperon MeTTa.
-; Inputs are normalized by the Rust gateway before evaluation.
+; OmegaClaw MeTTa policy source: metta-risk-v1
+; This policy is inside the pre-trade risk boundary. It receives typed facts only.
+; It cannot access network, secrets, venue APIs, or restart permissions.
+; Missing or malformed facts must be rejected by the host before evaluation.
 
-(= (risk-band conservative) (0.0 0.39))
-(= (risk-band balanced) (0.40 0.69))
-(= (risk-band growth) (0.70 1.0))
+(= (environment-allowed paper) true)
+(= (environment-allowed research) false)
+(= (environment-allowed testnet) false)
+(= (environment-allowed live) false)
 
-(= (volatility-ok volatility tolerance)
-   (if (<= volatility tolerance) true false))
-(= (liquidity-ok depth minimum)
-   (if (>= depth minimum) true false))
+(= (kill-allowed armed) true)
+(= (kill-allowed strategy-stop) false)
+(= (kill-allowed venue-stop) false)
+(= (kill-allowed global-stop) false)
 
-(= (trade-decision volatility tolerance depth minimum)
-   (if (and (volatility-ok volatility tolerance) (liquidity-ok depth minimum)) approve reject))
+(= (target-within-limit target limit)
+   (if (<= (abs target) limit) true false))
 
-(= (explanation approve symbol volatility tolerance depth)
-   (collapse (cat "Approve " symbol ": volatility " (to-number volatility) " is within tolerance " (to-number tolerance) ", and stablecoin liquidity depth " (to-number depth) " clears the minimum.")))
-(= (explanation reject symbol volatility tolerance depth)
-   (collapse (cat "Do not execute " symbol ": the risk graph found volatility or liquidity outside the configured guardrails.")))
+(= (notional-within-limit target price limit)
+   (if (<= (* (abs target) price) limit) true false))
 
-; Example query:
-; !(let (($decision (trade-decision 0.31 0.55 125000 50000)))
-;   (explanation $decision "BTC-USD" 0.31 0.55 125000))
+(= (data-allowed fresh accepted) true)
+(= (data-allowed stale accepted) false)
+(= (data-allowed fresh quarantined) false)
+(= (data-allowed fresh duplicate) false)
+
+(= (risk-decision environment kill-state data-state target price target-limit notional-limit)
+   (if (and (environment-allowed environment)
+            (kill-allowed kill-state)
+            (data-allowed fresh data-state)
+            (target-within-limit target target-limit)
+            (notional-within-limit target price notional-limit))
+       approve
+       block))
+
+; The host must persist the input facts, policy hash, result, and reason codes.
+; An unavailable runtime is not an approval. The reference Python evaluator in
+; phase1/risk.py is used only for paper testing until a pinned runtime passes parity tests.

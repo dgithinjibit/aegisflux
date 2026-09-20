@@ -41,6 +41,6 @@ MeTTa runs inside the pre-trade risk boundary on a finite typed fact set. It may
 
 ## Current release posture
 
-The current codebase is a research and UI foundation. It is **not production trading-ready**. The next implementation phases are: point-in-time data and replay; OmegaClaw decision coordination; MeTTa risk kernel; paper execution and reconciliation; independent kill plane; then a documented True Markets testnet adapter. Live capability requires a separate evidence and approval package and is disabled by default.
+The current codebase has completed the first paper-first data milestone: public True Markets REST history ingestion, decimal-safe normalization, deterministic replay, a transparent quant baseline, a local paper venue, and fail-closed risk reference evaluation. It is **not production trading-ready**. The next implementation phases are: OmegaClaw decision coordination; pinned MeTTa runtime parity; paper execution and reconciliation hardening; independent kill plane; then a documented True Markets testnet adapter. Live capability requires a separate evidence and approval package and is disabled by default.
 
 See [the detailed roadmap](docs/OMEGACLAW_ROADMAP.md) for exact file changes and exit criteria.

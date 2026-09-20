@@ -51,8 +51,8 @@ OmegaClaw may coordinate bounded runs, request signals, request risk evaluation,
 
 ## Current API contract
 
-- `GET /api/v1/market/prices` currently returns normalized fixture data. The public True Markets REST/WebSocket market-data adapter is a planned paper-first phase with freshness, gap, sequence, and availability-time checks.
-- `POST /api/v1/trade/execute` currently validates a request contract only. It is not a live venue dispatcher. A future authenticated testnet adapter requires documented signing, idempotency, order lifecycle, reconciliation, and kill-plane controls before enablement.
+- `GET /api/v1/market/prices` now reads the public True Markets REST candle endpoint and returns a read-only normalized snapshot. Historical ingestion and replay use `phase1/` and `data/replay/` with decimal-safe timestamped points.
+- `POST /api/v1/trade/execute` is explicitly disabled and returns `EXECUTION_DISABLED`. The local paper venue is available only through the Phase 1 harness until execution, reconciliation, and kill-plane gates pass.
 - `POST /api/v1/quant/analyze` accepts `{ "symbols": ["BTC-USD"], "risk_tolerance": 0.55 }` and returns factor signals with MeTTa-compatible reasoning fields.
 
 ## Capacitor

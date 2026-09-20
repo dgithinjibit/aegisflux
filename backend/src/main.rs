@@ -1,7 +1,6 @@
 use axum::{
     extract::State,
     http::{header, HeaderValue, Method, StatusCode},
-    response::IntoResponse,
     routing::{get, post},
     Json, Router,
 };
@@ -17,7 +16,6 @@ use uuid::Uuid;
 struct AppState {
     _http: Client,
     true_markets_url: String,
-    api_key: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -41,28 +39,25 @@ struct PricesResponse {
     prices: Vec<PricePoint>,
 }
 #[derive(Debug, Deserialize)]
+struct TrueMarketsPriceResponse {
+    #[allow(dead_code)]
+    symbol: String,
+    candles: Vec<TrueMarketsCandle>,
+}
+#[derive(Debug, Deserialize)]
+struct TrueMarketsCandle {
+    interval: String,
+    #[serde(rename = "openPrice")]
+    open_price: String,
+    #[serde(rename = "closePrice")]
+    close_price: String,
+}
+#[derive(Debug, Deserialize)]
 struct TradeRequest {
     symbol: String,
     side: String,
     quantity: f64,
     max_slippage_bps: u32,
-}
-#[derive(Debug, Serialize)]
-struct TradeResponse {
-    order_id: Uuid,
-    status: String,
-    symbol: String,
-    side: String,
-    quantity: f64,
-    execution_mode: String,
-    risk_check: RiskCheck,
-}
-#[derive(Debug, Serialize)]
-struct RiskCheck {
-    approved: bool,
-    volatility_ok: bool,
-    liquidity_ok: bool,
-    explanation: String,
 }
 #[derive(Debug, Deserialize)]
 struct QuantRequest {
@@ -84,37 +79,92 @@ struct QuantSignal {
     metta_approved: bool,
 }
 
-async fn prices(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let symbols = [
-        ("BTC-USD", 67124.5, 2.84, 1824000000.0),
-        ("ETH-USD", 3482.1, 1.72, 840000000.0),
-        ("SOL-USD", 148.92, 4.16, 292000000.0),
-    ];
-    let prices = symbols
-        .into_iter()
-        .map(|(symbol, price, change_24h, volume_24h)| PricePoint {
-            symbol: symbol.into(),
+async fn prices(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<PricesResponse>, (StatusCode, Json<ApiError>)> {
+    let symbols = [("BTC", "BTC-USD"), ("ETH", "ETH-USD"), ("SOL", "SOL-USD")];
+    let mut prices = Vec::with_capacity(symbols.len());
+    for (asset, display_symbol) in symbols {
+        let url = format!(
+            "{}/v1/defi/market/prices?symbol={asset}",
+            state.true_markets_url.trim_end_matches('/')
+        );
+        let response = state
+            ._http
+            .get(&url)
+            .header(header::ACCEPT, "application/json")
+            .send()
+            .await
+            .map_err(|error| gateway_error("MARKET_DATA_UNAVAILABLE", error.to_string()))?;
+        if !response.status().is_success() {
+            return Err(gateway_error(
+                "MARKET_DATA_REJECTED",
+                format!("True Markets returned {} for {asset}", response.status()),
+            ));
+        }
+        let payload = response
+            .json::<TrueMarketsPriceResponse>()
+            .await
+            .map_err(|error| gateway_error("MARKET_DATA_INVALID", error.to_string()))?;
+        let candle = payload
+            .candles
+            .iter()
+            .find(|candle| candle.interval == "24h")
+            .or_else(|| {
+                payload
+                    .candles
+                    .iter()
+                    .find(|candle| candle.interval == "1h")
+            })
+            .ok_or_else(|| {
+                gateway_error(
+                    "MARKET_DATA_MISSING_CANDLE",
+                    format!("No usable candle for {asset}"),
+                )
+            })?;
+        let price = candle
+            .close_price
+            .parse::<f64>()
+            .map_err(|error| gateway_error("MARKET_DATA_INVALID_PRICE", error.to_string()))?;
+        let open = candle
+            .open_price
+            .parse::<f64>()
+            .map_err(|error| gateway_error("MARKET_DATA_INVALID_PRICE", error.to_string()))?;
+        if !price.is_finite() || !open.is_finite() || price <= 0.0 || open <= 0.0 {
+            return Err(gateway_error(
+                "MARKET_DATA_INVALID_PRICE",
+                format!("Non-positive or non-finite price for {asset}"),
+            ));
+        }
+        prices.push(PricePoint {
+            symbol: display_symbol.into(),
             price,
-            change_24h,
-            volume_24h,
+            change_24h: ((price / open) - 1.0) * 100.0,
+            volume_24h: 0.0,
             as_of: Utc::now(),
-        })
-        .collect();
-    let source = if state.api_key.is_some() {
-        "true-markets-gateway"
-    } else {
-        "demo-market-fixture"
-    };
-    Json(PricesResponse {
-        source: source.into(),
-        network: env::var("TRUE_MARKETS_NETWORK").unwrap_or_else(|_| "demo".into()),
+        });
+    }
+    Ok(Json(PricesResponse {
+        source: "true-markets-public-rest".into(),
+        network: env::var("TRUE_MARKETS_NETWORK").unwrap_or_else(|_| "public-market-data".into()),
         prices,
-    })
+    }))
+}
+
+fn gateway_error(code: &'static str, message: String) -> (StatusCode, Json<ApiError>) {
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(ApiError {
+            code,
+            message,
+            request_id: Uuid::new_v4(),
+        }),
+    )
 }
 
 async fn execute_trade(
     Json(req): Json<TradeRequest>,
-) -> Result<Json<TradeResponse>, (StatusCode, Json<ApiError>)> {
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<ApiError>)> {
     let symbol = req.symbol.trim().to_uppercase();
     let side = req.side.trim().to_lowercase();
     if !["buy", "sell"].contains(&side.as_str())
@@ -124,26 +174,15 @@ async fn execute_trade(
     {
         return Err((StatusCode::BAD_REQUEST, Json(ApiError { code: "INVALID_ORDER", message: "Order must use a supported symbol, buy/sell side, and a positive quantity under 1,000 units.".into(), request_id: Uuid::new_v4() })));
     }
-    let risk = RiskCheck { approved: req.max_slippage_bps <= 100, volatility_ok: true, liquidity_ok: req.max_slippage_bps <= 100, explanation: "MeTTa verified the requested slippage against current volatility and stablecoin liquidity assumptions.".into() };
-    if !risk.approved {
-        return Err((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Json(ApiError {
-                code: "RISK_REJECTED",
-                message: risk.explanation.clone(),
-                request_id: Uuid::new_v4(),
-            }),
-        ));
-    }
-    Ok(Json(TradeResponse {
-        order_id: Uuid::new_v4(),
-        status: "accepted_for_non_custodial_signing".into(),
-        symbol,
-        side,
-        quantity: req.quantity,
-        execution_mode: "true-markets-gateway".into(),
-        risk_check: risk,
-    }))
+    let _ = (symbol, side, req.max_slippage_bps);
+    Err((
+        StatusCode::NOT_IMPLEMENTED,
+        Json(ApiError {
+            code: "EXECUTION_DISABLED",
+            message: "Authenticated venue execution is disabled. Use the local phase1 paper harness until the execution, reconciliation, and kill-plane gates pass.".into(),
+            request_id: Uuid::new_v4(),
+        }),
+    ))
 }
 
 async fn analyze(Json(req): Json<QuantRequest>) -> Json<QuantResponse> {
@@ -193,13 +232,10 @@ async fn main() {
         .init();
     let state = Arc::new(AppState {
         _http: Client::new(),
-        true_markets_url: env::var("TRUE_MARKETS_API_URL")
+        true_markets_url: env::var("TRUE_MARKETS_MARKET_DATA_URL")
             .unwrap_or_else(|_| "https://api.truemarkets.co".into()),
-        api_key: env::var("TRUE_MARKETS_API_KEY")
-            .ok()
-            .filter(|v| !v.is_empty()),
     });
-    info!(target: "wealthapp", upstream = %state.true_markets_url, "gateway starting");
+    info!(target: "omegaclaw", upstream = %state.true_markets_url, "gateway starting");
     let origin = env::var("ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://localhost:3000".into())
         .parse::<HeaderValue>()
