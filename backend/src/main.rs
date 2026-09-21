@@ -7,17 +7,21 @@ use axum::{
 use chrono::{DateTime, Utc};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, env, net::SocketAddr, sync::Arc};
+use std::{collections::HashMap, env, net::SocketAddr, path::PathBuf, sync::Arc};
 use tokio::sync::Mutex;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use tracing::info;
 use uuid::Uuid;
+
+mod state;
 
 #[derive(Clone)]
 struct AppState {
     _http: Client,
     true_markets_url: String,
     paper: Arc<Mutex<PaperState>>,
+    store: state::JsonStateStore,
+    _process_lock: Arc<state::ProcessLock>,
 }
 
 #[derive(Debug, Serialize)]
@@ -26,7 +30,7 @@ struct ApiError {
     message: String,
     request_id: Uuid,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 struct PricePoint {
     symbol: String,
     price: f64,
@@ -34,7 +38,7 @@ struct PricePoint {
     volume_24h: f64,
     as_of: DateTime<Utc>,
 }
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 struct PricesResponse {
     source: String,
     network: String,
@@ -62,14 +66,16 @@ struct TradeRequest {
     max_slippage_bps: u32,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 struct PaperState {
     kill_active: bool,
     kill_reason: Option<String>,
     positions: HashMap<String, f64>,
     idempotency: HashMap<String, PaperExecutionResponse>,
+    sequence: u64,
+    recovery_status: String,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 struct PaperIntentRequest {
     decision_id: Uuid,
     instrument: String,
@@ -84,19 +90,19 @@ struct PaperIntentRequest {
     max_disagreement: f64,
     working_order_count: u32,
 }
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct PaperExecutionResponse {
-    environment: &'static str,
+    environment: String,
     client_order_id: Uuid,
     decision_id: Uuid,
     idempotency_key: String,
     instrument: String,
-    status: &'static str,
+    status: String,
     filled_delta: f64,
     filled_position: f64,
     fill_price: f64,
-    reason_code: &'static str,
-    risk_status: &'static str,
+    reason_code: String,
+    risk_status: String,
 }
 #[derive(Debug, Serialize)]
 struct AgentStatus {
@@ -106,6 +112,7 @@ struct AgentStatus {
     execution_mode: &'static str,
     kill_active: bool,
     kill_reason: Option<String>,
+    recovery_status: String,
     capabilities: Vec<&'static str>,
 }
 #[derive(Debug, Deserialize)]
@@ -207,6 +214,7 @@ async fn agent_status(State(state): State<Arc<AppState>>) -> Json<AgentStatus> {
         execution_mode: "server-owned-paper-only",
         kill_active: paper.kill_active,
         kill_reason: paper.kill_reason.clone(),
+        recovery_status: paper.recovery_status.clone(),
         capabilities: vec![
             "read_public_market_data",
             "accept_typed_paper_intent",
@@ -280,26 +288,32 @@ async fn paper_intent(
     }
     let delta = req.target_position - req.current_position;
     let result = PaperExecutionResponse {
-        environment: "paper",
+        environment: "paper".into(),
         client_order_id: Uuid::new_v4(),
         decision_id: req.decision_id,
         idempotency_key: req.idempotency_key.clone(),
         instrument: instrument.clone(),
         status: if delta.abs() < 0.0000001 {
-            "no_change"
+            "no_change".into()
         } else {
-            "filled"
+            "filled".into()
         },
         filled_delta: delta,
         filled_position: req.target_position,
         fill_price: req.reference_price,
-        reason_code: "PAPER_FILL",
-        risk_status: "approved",
+        reason_code: "PAPER_FILL".into(),
+        risk_status: "approved".into(),
     };
     paper.positions.insert(instrument, req.target_position);
+    paper.sequence += 1;
+    paper.recovery_status = "healthy".into();
     paper
         .idempotency
         .insert(req.idempotency_key, result.clone());
+    state
+        .store
+        .persist(&*paper)
+        .map_err(|error| gateway_error("STATE_PERSIST_FAILED", error.to_string()))?;
     Ok(Json(result))
 }
 
@@ -362,27 +376,12 @@ fn client_error(code: &'static str, message: &'static str) -> (StatusCode, Json<
     )
 }
 
-#[tokio::main]
-async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(env::var("RUST_LOG").unwrap_or_else(|_| "info".into()))
-        .init();
-    let state = Arc::new(AppState {
-        _http: Client::new(),
-        true_markets_url: env::var("TRUE_MARKETS_MARKET_DATA_URL")
-            .unwrap_or_else(|_| "https://api.truemarkets.co".into()),
-        paper: Arc::new(Mutex::new(PaperState::default())),
-    });
-    info!(target: "aegisflux", upstream = %state.true_markets_url, "gateway starting");
-    let origin = env::var("ALLOWED_ORIGIN")
-        .unwrap_or_else(|_| "http://localhost:3000".into())
-        .parse::<HeaderValue>()
-        .expect("ALLOWED_ORIGIN must be a valid origin");
+fn build_app(state: Arc<AppState>, origin: HeaderValue) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(origin)
         .allow_methods([Method::GET, Method::POST])
         .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
-    let app = Router::new()
+    Router::new()
         .route("/health", get(|| async { "ok" }))
         .route("/api/v1/market/prices", get(prices))
         .route("/api/v1/agent/status", get(agent_status))
@@ -391,7 +390,45 @@ async fn main() {
         .route("/api/v1/trade/execute", post(execute_trade))
         .with_state(state)
         .layer(cors)
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http())
+}
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(env::var("RUST_LOG").unwrap_or_else(|_| "info".into()))
+        .init();
+    let store = state::JsonStateStore::new(PathBuf::from(
+        env::var("AEGISFLUX_PAPER_STATE_PATH")
+            .unwrap_or_else(|_| "data/runtime/paper-state.json".into()),
+    ));
+    let process_lock = Arc::new(
+        store
+            .acquire()
+            .expect("another AegisFlux gateway owns the paper state lock"),
+    );
+    let mut recovered = store
+        .load::<PaperState>()
+        .expect("paper state is corrupt; refusing to start");
+    if recovered.recovery_status.is_empty() {
+        recovered.recovery_status = "fresh".into();
+    } else {
+        recovered.recovery_status = "recovered".into();
+    }
+    let state = Arc::new(AppState {
+        _http: Client::new(),
+        true_markets_url: env::var("TRUE_MARKETS_MARKET_DATA_URL")
+            .unwrap_or_else(|_| "https://api.truemarkets.co".into()),
+        paper: Arc::new(Mutex::new(recovered)),
+        store,
+        _process_lock: process_lock,
+    });
+    info!(target: "aegisflux", upstream = %state.true_markets_url, "gateway starting");
+    let origin = env::var("ALLOWED_ORIGIN")
+        .unwrap_or_else(|_| "http://localhost:3000".into())
+        .parse::<HeaderValue>()
+        .expect("ALLOWED_ORIGIN must be a valid origin");
+    let app = build_app(state, origin);
     let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
@@ -405,10 +442,20 @@ mod tests {
     use super::*;
 
     fn test_state() -> Arc<AppState> {
+        test_state_with_url("https://example.test".into())
+    }
+
+    fn test_state_with_url(true_markets_url: String) -> Arc<AppState> {
+        let store = state::JsonStateStore::new(
+            std::env::temp_dir().join(format!("aegisflux-test-{}.json", Uuid::new_v4())),
+        );
+        let process_lock = Arc::new(store.acquire().unwrap());
         Arc::new(AppState {
             _http: Client::new(),
-            true_markets_url: "https://example.test".into(),
+            true_markets_url,
             paper: Arc::new(Mutex::new(PaperState::default())),
+            store,
+            _process_lock: process_lock,
         })
     }
 
@@ -500,5 +547,63 @@ mod tests {
         )
         .await;
         assert!(response.is_err());
+    }
+
+    #[tokio::test]
+    async fn simulated_true_markets_feed_flows_through_rust_gateway_and_risk() {
+        use serde_json::json;
+        let upstream = Router::new().route("/v1/defi/market/prices", get(|| async {
+            Json(json!({"symbol":"BTC","candles":[{"interval":"24h","openPrice":"100","closePrice":"101"}]}))
+        }));
+        let upstream_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let upstream_addr = upstream_listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(upstream_listener, upstream).await.unwrap();
+        });
+        let state = test_state_with_url(format!("http://{}", upstream_addr));
+        let gateway_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let gateway_addr = gateway_listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(
+                gateway_listener,
+                build_app(state, HeaderValue::from_static("http://localhost:3000")),
+            )
+            .await
+            .unwrap();
+        });
+        let client = reqwest::Client::new();
+        let prices_response = client
+            .get(format!("http://{}/api/v1/market/prices", gateway_addr))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(prices_response.status(), StatusCode::OK);
+        let prices: PricesResponse = prices_response.json().await.unwrap();
+        assert_eq!(prices.source, "true-markets-public-rest");
+        assert_eq!(prices.prices.len(), 3);
+        assert_eq!(prices.prices[0].price, 101.0);
+        let execution_response = client
+            .post(format!("http://{}/api/v1/paper/intent", gateway_addr))
+            .json(&PaperIntentRequest {
+                decision_id: Uuid::new_v4(),
+                instrument: "BTC-USD".into(),
+                target_position: 0.2,
+                current_position: 0.0,
+                reference_price: prices.prices[0].price,
+                deadline: "2026-09-21T08:00:00Z".into(),
+                idempotency_key: "e2e-1".into(),
+                data_fresh: true,
+                data_quality: "accepted".into(),
+                disagreement: 0.1,
+                max_disagreement: 0.5,
+                working_order_count: 0,
+            })
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(execution_response.status(), StatusCode::OK);
+        let execution: PaperExecutionResponse = execution_response.json().await.unwrap();
+        assert_eq!(execution.risk_status, "approved");
+        assert_eq!(execution.filled_position, 0.2);
     }
 }
