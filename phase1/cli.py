@@ -11,6 +11,7 @@ from .quant_baseline import generate
 from .replay import load_fixture, snapshot_digest
 from .risk import RiskContext, decision_json, evaluate
 from packages.aegisflux.coordinator import AegisFluxCoordinator, RunRequest
+from packages.aegisflux.agent import AgentConfig, AgentRuntime, AgentState
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -71,6 +72,45 @@ def cmd_coordinate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agent_run(args: argparse.Namespace) -> int:
+    points = load_fixture(args.input)
+    snapshot_id = snapshot_digest(points)
+    proposals = generate(points, snapshot_id=snapshot_id)
+    runtime = AgentRuntime(args.root, AgentConfig(source_commit=args.source_commit, max_notional=args.max_notional, max_disagreement=args.max_disagreement, require_metta_runtime=not args.reference_risk_engine))
+    started = runtime.start()
+    if started.state != AgentState.READY:
+        print(json.dumps({"state": started.state.value, "blocked_reason": started.blocked_reason}, indent=2))
+        return 2
+    current_positions: dict[str, str] = {}
+    results = []
+    for proposal in proposals:
+        latest = next(point for point in reversed(points) if point.symbol == proposal["instrument"])
+        current = current_positions.get(proposal["instrument"], "0")
+        facts = {
+            "environment": "paper",
+            "instrument": proposal["instrument"],
+            "venue": "paper",
+            "decision_time": proposal["decision_time"],
+            "current_position": current,
+            "price": latest.price,
+            "data_fresh": True,
+            "data_quality": "accepted" if proposal["status"] == "proposed" else "quarantined",
+            "kill_plane": "armed",
+            "working_order_count": 0,
+            "disagreement": proposal["disagreement"],
+            "limits": {"max_target": "1", "max_notional": args.max_notional, "max_working_orders": 0, "max_disagreement": args.max_disagreement},
+        }
+        result = runtime.run_once(proposal, facts)
+        results.append(result)
+        if result.get("execution") and result["execution"]["status"] in {"filled", "partially_filled"}:
+            from decimal import Decimal
+            current_positions[proposal["instrument"]] = format(Decimal(current) + Decimal(result["execution"]["filled_delta"]), "f")
+        if runtime.state == AgentState.BLOCKED:
+            break
+    print(json.dumps({"environment": "paper", "snapshot_id": snapshot_id, "state": runtime.snapshot().state, "results": results}, indent=2))
+    return 0 if runtime.state != AgentState.BLOCKED else 2
+
+
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m phase1.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -97,6 +137,14 @@ def parser() -> argparse.ArgumentParser:
     coordinate.add_argument("--max-notional", default="100000")
     coordinate.add_argument("--max-disagreement", default="0.5")
     coordinate.set_defaults(func=cmd_coordinate)
+    agent = sub.add_parser("agent-run")
+    agent.add_argument("--input", type=Path, required=True)
+    agent.add_argument("--root", type=Path, required=True)
+    agent.add_argument("--source-commit", default="local-replay")
+    agent.add_argument("--max-notional", default="100000")
+    agent.add_argument("--max-disagreement", default="0.5")
+    agent.add_argument("--reference-risk-engine", action="store_true", help="Use the non-production Python reference policy; never enables venue execution")
+    agent.set_defaults(func=cmd_agent_run)
     return parser
 
 

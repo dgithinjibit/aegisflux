@@ -30,6 +30,7 @@ class RunRequest:
     budget: RunBudget = RunBudget()
     depth: int = 0
     child_count: int = 0
+    require_metta_runtime: bool = False
 
 
 class AegisFluxCoordinator:
@@ -63,7 +64,7 @@ class AegisFluxCoordinator:
         facts["desired_target"] = signal["desired_target"]
         facts["policy_version"] = request.policy_version
         context = validate_context(facts)
-        result = evaluate(context, require_metta_runtime=False)
+        result = evaluate(context, require_metta_runtime=request.require_metta_runtime)
         if not _is_uuid(signal["decision_id"]):
             raise ValueError("signal decision_id must be a UUID")
         decision_id = UUID(signal["decision_id"])

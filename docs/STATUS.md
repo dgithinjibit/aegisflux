@@ -2,13 +2,13 @@
 
 ## Current score
 
-As of 2026-09-21, **AegisFlux is approximately 47% through the five-phase roadmap by completed roadmap artifacts**, calculated as Phase 1 at 100%, Phase 2 at 100%, Phase 3 at approximately 35%, Phase 4 at 0%, and Phase 5 at 0%. This is not a production-readiness percentage.
+As of 2026-09-21, **AegisFlux is approximately 49% through the five-phase roadmap by completed roadmap artifacts**, calculated as Phase 1 at 100%, Phase 2 at 100%, Phase 3 at approximately 45%, Phase 4 at 0%, and Phase 5 at 0%. This is not a production-readiness percentage.
 
-A more useful product-capability measure is **approximately 25–30% production-ready**. The current agent can coordinate bounded paper decisions, evaluate typed risk facts, write hash-chained evidence, run deterministic paper lifecycle tests, and consume public read-only market data. It cannot authenticate a user account, read balances, submit True Markets orders, reconcile a real venue, recover unknown live outcomes, run a pinned MeTTa runtime, or operate an independent production kill service.
+A more useful product-capability measure is **approximately 30% production-ready**. The current agent can coordinate bounded paper decisions, evaluate typed risk facts, write hash-chained evidence, run deterministic paper lifecycle tests, persist starter state, fail closed on restart and unknown outcomes, and consume public read-only market data. It cannot authenticate a user account, read balances, submit True Markets orders, reconcile a real venue, recover unknown live outcomes, run a pinned MeTTa runtime, or operate an independent production kill service.
 
 ## Completed
 
-Phase 1 public market-data ingestion, decimal-safe normalization, deterministic replay, the transparent paper quant baseline, and public WebSocket contract validation are implemented. Phase 2 typed risk context, risk decisions, policy hashing, bounded coordinator runs, agent policy, and evidence records are implemented. Phase 3 now contains a paper execution intent, deterministic partial-fill/reject/disconnect behavior, idempotency within the process, an append-only starter ledger, scalar reconciliation, and an independent in-process kill-plane model.
+Phase 1 public market-data ingestion, decimal-safe normalization, deterministic replay, the transparent paper quant baseline, and public WebSocket contract validation are implemented. Phase 2 typed risk context, risk decisions, policy hashing, bounded coordinator runs, agent policy, and evidence records are implemented. Phase 3 now contains a bounded paper agent runtime, paper execution intent, deterministic partial-fill/reject/disconnect behavior, idempotency within the process, an append-only starter ledger, scalar reconciliation, and an independent in-process kill-plane model.
 
 The browser product has been corrected to show verified public market snapshots and explicit unavailable/disabled states. It no longer claims account balances, authenticated connectivity, validated signal confidence, historical charts, or an operational copilot.
 
