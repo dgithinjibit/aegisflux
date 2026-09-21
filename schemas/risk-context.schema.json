@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://omegaclaw.local/schemas/risk-context.schema.json",
-  "title": "OmegaClaw Risk Context",
+  "$id": "https://aegisflux.local/schemas/risk-context.schema.json",
+  "title": "AegisFlux Risk Context",
   "type": "object",
   "additionalProperties": false,
   "required": ["environment", "instrument", "venue", "decision_time", "desired_target", "current_position", "price", "data_fresh", "data_quality", "kill_plane", "limits", "working_order_count", "policy_version"],

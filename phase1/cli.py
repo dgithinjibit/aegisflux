@@ -10,7 +10,7 @@ from .paper import PaperVenue
 from .quant_baseline import generate
 from .replay import load_fixture, snapshot_digest
 from .risk import RiskContext, decision_json, evaluate
-from packages.omegaclaw.coordinator import OmegaClawCoordinator, RunRequest
+from packages.aegisflux.coordinator import AegisFluxCoordinator, RunRequest
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -47,7 +47,7 @@ def cmd_coordinate(args: argparse.Namespace) -> int:
     points = load_fixture(args.input)
     snapshot_id = snapshot_digest(points)
     proposals = generate(points, snapshot_id=snapshot_id)
-    coordinator = OmegaClawCoordinator(args.evidence)
+    coordinator = AegisFluxCoordinator(args.evidence)
     request = RunRequest(environment="paper", source_commit=args.source_commit, policy_version="metta-risk-v1")
     results = []
     for proposal in proposals:

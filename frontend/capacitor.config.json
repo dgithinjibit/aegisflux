@@ -1,6 +1,6 @@
 {
-  "appId": "com.wealthapp.truemarkets",
-  "appName": "WealthApp",
+  "appId": "com.aegisflux.app",
+  "appName": "AegisFlux",
   "webDir": "out",
   "server": { "androidScheme": "https" }
 }

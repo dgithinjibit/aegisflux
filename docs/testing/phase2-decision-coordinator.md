@@ -1,6 +1,6 @@
 # Phase 2 decision coordinator
 
-Phase 2 connects a validated signal proposal to typed risk evaluation without granting the agent venue authority. `packages/omegaclaw/coordinator.py` creates a bounded paper run, validates the signal contract, injects the signal target into a typed risk context, and records the resulting risk decision. It has no venue client and no secret access.
+Phase 2 connects a validated signal proposal to typed risk evaluation without granting the agent venue authority. `packages/aegisflux/coordinator.py` creates a bounded paper run, validates the signal contract, injects the signal target into a typed risk context, and records the resulting risk decision. It has no venue client and no secret access.
 
 `packages/risk/engine.py` hashes the versioned MeTTa policy source, validates required facts and units, evaluates the deterministic reference policy, and emits `approved`, `reduced`, or `blocked` records. Each record contains the proposed target, approved target, limit snapshot, policy hash, facts, reason codes, proof metadata, expiry, and an integrity hash.
 
@@ -17,7 +17,7 @@ Run the real captured replay through the coordinator and write hash-chained evid
 ```bash
 python3 -m phase1.cli coordinate \
   --input data/replay/btc-1d-5m.jsonl \
-  --evidence /tmp/omegaclaw-phase2-evidence.jsonl \
+  --evidence /tmp/aegisflux-phase2-evidence.jsonl \
   --source-commit "$(git rev-parse --short HEAD)"
 ```
 

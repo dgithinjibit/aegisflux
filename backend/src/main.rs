@@ -59,25 +59,6 @@ struct TradeRequest {
     quantity: f64,
     max_slippage_bps: u32,
 }
-#[derive(Debug, Deserialize)]
-struct QuantRequest {
-    symbols: Vec<String>,
-    risk_tolerance: f64,
-}
-#[derive(Debug, Serialize)]
-struct QuantResponse {
-    generated_at: DateTime<Utc>,
-    signals: Vec<QuantSignal>,
-}
-#[derive(Debug, Serialize)]
-struct QuantSignal {
-    symbol: String,
-    factor: String,
-    score: f64,
-    direction: String,
-    rationale: String,
-    metta_approved: bool,
-}
 
 async fn prices(
     State(state): State<Arc<AppState>>,
@@ -185,46 +166,6 @@ async fn execute_trade(
     ))
 }
 
-async fn analyze(Json(req): Json<QuantRequest>) -> Json<QuantResponse> {
-    let mut signals = Vec::new();
-    for symbol in req.symbols.iter().take(12) {
-        let normalized = symbol.to_uppercase();
-        let (factor, score, direction, rationale) = match normalized.as_str() {
-            "BTC-USD" => (
-                "momentum",
-                0.87,
-                "bullish",
-                "Momentum is accelerating above the 20-day average.",
-            ),
-            "ETH-USD" => (
-                "mean_reversion",
-                0.76,
-                "bullish",
-                "Price compression suggests a mean-reversion setup.",
-            ),
-            _ => (
-                "volatility",
-                0.69,
-                "bearish",
-                "Volatility is elevated relative to the selected risk tolerance.",
-            ),
-        };
-        let approved = direction == "bullish" || req.risk_tolerance >= 0.75;
-        signals.push(QuantSignal {
-            symbol: normalized,
-            factor: factor.into(),
-            score,
-            direction: direction.into(),
-            rationale: rationale.into(),
-            metta_approved: approved,
-        });
-    }
-    Json(QuantResponse {
-        generated_at: Utc::now(),
-        signals,
-    })
-}
-
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
@@ -235,7 +176,7 @@ async fn main() {
         true_markets_url: env::var("TRUE_MARKETS_MARKET_DATA_URL")
             .unwrap_or_else(|_| "https://api.truemarkets.co".into()),
     });
-    info!(target: "omegaclaw", upstream = %state.true_markets_url, "gateway starting");
+    info!(target: "aegisflux", upstream = %state.true_markets_url, "gateway starting");
     let origin = env::var("ALLOWED_ORIGIN")
         .unwrap_or_else(|_| "http://localhost:3000".into())
         .parse::<HeaderValue>()
@@ -248,7 +189,6 @@ async fn main() {
         .route("/health", get(|| async { "ok" }))
         .route("/api/v1/market/prices", get(prices))
         .route("/api/v1/trade/execute", post(execute_trade))
-        .route("/api/v1/quant/analyze", post(analyze))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());

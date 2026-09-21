@@ -80,7 +80,7 @@ def generate(points: Iterable[MarketPoint], momentum_window: int = 6, minimum_po
         )
         disagreement = abs(momentum - volatility_score) / Decimal("2")
         proposals.append(asdict(SignalProposal(
-            decision_id=str(uuid5(NAMESPACE_URL, f"omegaclaw:signal:{symbol}:{decision_time}")),
+            decision_id=str(uuid5(NAMESPACE_URL, f"aegisflux:signal:{symbol}:{decision_time}")),
             environment="paper",
             instrument=symbol,
             decision_time=decision_time,

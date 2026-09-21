@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://omegaclaw.local/schemas/market-event.schema.json",
-  "title": "OmegaClaw Market Event",
+  "$id": "https://aegisflux.local/schemas/market-event.schema.json",
+  "title": "AegisFlux Market Event",
   "type": "object",
   "additionalProperties": false,
   "required": ["event_id", "event_type", "venue", "instrument", "event_time", "available_at", "source_identity", "environment", "raw_payload_ref"],

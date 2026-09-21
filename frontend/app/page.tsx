@@ -1,35 +1,53 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowUpRight, Bot, ChevronDown, CircleHelp, Layers3, Menu, Search, ShieldCheck, Sparkles, WalletCards, X } from 'lucide-react';
-import { PriceChart } from '../components/PriceChart';
-import { SignalCard } from '../components/SignalCard';
-import { ChatPanel } from '../components/ChatPanel';
-import { marketAssets, signals } from '../lib/mock-data';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, AlertTriangle, ChevronDown, CircleHelp, Layers3, Menu, Search, ShieldCheck, WalletCards, X } from 'lucide-react';
+import { getMarketPrices, MarketPrice } from '../lib/api';
 
 const nav = ['Overview', 'Markets', 'Signals', 'Portfolio'];
 
+function formatPrice(value: number) {
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(value);
+}
+
+function ageLabel(value: string) {
+  const age = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+  return Number.isFinite(age) ? `${age}s ago` : 'unknown age';
+}
+
 export default function Home() {
   const [active, setActive] = useState('Overview');
-  const [symbol, setSymbol] = useState('BTC-USD');
-  const [side, setSide] = useState<'Buy' | 'Sell'>('Buy');
-  const [amount, setAmount] = useState('0.25');
   const [mobileOpen, setMobileOpen] = useState(false);
-  const selected = useMemo(() => marketAssets.find((asset) => asset.symbol === symbol) ?? marketAssets[0], [symbol]);
+  const [prices, setPrices] = useState<MarketPrice[]>([]);
+  const [source, setSource] = useState('');
+  const [network, setNetwork] = useState('');
+  const [error, setError] = useState('');
+  const [selectedSymbol, setSelectedSymbol] = useState('BTC-USD');
+  const selected = useMemo(() => prices.find((item) => item.symbol === selectedSymbol) ?? prices[0], [prices, selectedSymbol]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getMarketPrices(controller.signal)
+      .then((data) => { setPrices(data.prices); setSource(data.source); setNetwork(data.network); setError(''); })
+      .catch((reason: Error) => { if (reason.name !== 'AbortError') setError(reason.message); });
+    return () => controller.abort();
+  }, []);
+
   return <main className="shell">
     <aside className={mobileOpen ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><div className="brand-mark"><Activity size={18}/></div><span>omega<span className="accent">claw</span></span><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
-      <div className="workspace"><span className="eyebrow">PERSONAL WORKSPACE</span><div className="workspace-row"><div className="avatar">JD</div><div><strong>Jordan Davis</strong><span>Pro account</span></div><ChevronDown size={15}/></div></div>
-      <nav>{nav.map((item) => <button key={item} className={active === item ? 'nav-item active' : 'nav-item'} onClick={() => {setActive(item); setMobileOpen(false)}}>{item === 'Overview' ? <Layers3 size={17}/> : item === 'Markets' ? <Activity size={17}/> : item === 'Signals' ? <Sparkles size={17}/> : <WalletCards size={17}/>}<span>{item}</span>{item === 'Signals' && <span className="badge">3</span>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="secure-card"><ShieldCheck size={19}/><div><strong>Protected by design</strong><span>Non-custodial trading</span></div></div><button className="help"><CircleHelp size={17}/> Help center</button></div>
+      <div className="brand"><div className="brand-mark"><Activity size={18}/></div><span>Aegis<span className="accent">Flux</span></span><button className="mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
+      <div className="workspace"><span className="eyebrow">PAPER WORKSPACE</span><div className="workspace-row"><div className="avatar">P</div><div><strong>Unconnected account</strong><span>Read-only mode</span></div><ChevronDown size={15}/></div></div>
+      <nav>{nav.map((item) => <button key={item} className={active === item ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(item); setMobileOpen(false); }}><span>{item === 'Overview' ? <Layers3 size={17}/> : <Activity size={17}/>}</span><span>{item}</span></button>)}</nav>
+      <div className="sidebar-bottom"><div className="secure-card"><ShieldCheck size={19}/><div><strong>Paper-first controls</strong><span>Execution is disabled</span></div></div><button className="help"><CircleHelp size={17}/> Documentation</button></div>
     </aside>
     <section className="content">
-      <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="crumb"><span>Workspace</span><span>/</span><strong>{active}</strong></div><div className="top-actions"><div className="network"><i></i><span>True Markets</span><strong>Connected</strong></div><button className="icon-button"><Search size={18}/></button><div className="top-avatar">JD</div></div></header>
-      <div className="page-head"><div><p className="eyebrow">SUNDAY, SEPTEMBER 20, 2026</p><h1>Good evening, Jordan<span className="accent">.</span></h1><p className="subhead">Your portfolio is outperforming the market by <strong>2.4%</strong> this month.</p></div><button className="fund-button"><WalletCards size={17}/> Fund account</button></div>
-      <div className="stats-grid"><div className="stat-card featured"><span className="stat-label">TOTAL BALANCE <span className="muted-dot">•</span> USD</span><div className="balance">$48,290<span>.72</span></div><div className="stat-change positive"><ArrowUpRight size={15}/> $1,184.26 (2.51%) <span className="muted">this month</span></div><div className="sparkline"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div><div className="stat-card"><span className="stat-label">TODAY&apos;S P&amp;L</span><div className="metric positive-text">+$284.60</div><div className="stat-change positive"><ArrowUpRight size={15}/> 1.14% <span className="muted">vs. yesterday</span></div><div className="metric-foot">Best performer <strong>BTC-USD</strong></div></div><div className="stat-card"><span className="stat-label">AVAILABLE TO INVEST</span><div className="metric">$12,804<span className="cents">.20</span></div><div className="stat-change"><span className="dot green"></span> USDC balance <span className="muted">on True Markets</span></div><button className="text-button">Deposit funds <ArrowUpRight size={14}/></button></div></div>
-      <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><p className="eyebrow">MARKET OVERVIEW</p><div className="instrument"><span className="coin btc">₿</span><h2>{selected.symbol}</h2><span className="instrument-name">{selected.name}</span><span className="live-pill">LIVE</span></div></div><div className="chart-price"><strong>${selected.price.toLocaleString()}</strong><span className="positive-text">+{selected.change}%</span></div></div><div className="chart-controls"><div className="periods"><button>1H</button><button className="selected">1D</button><button>1W</button><button>1M</button><button>1Y</button></div><div className="market-selector">{marketAssets.map((asset) => <button key={asset.symbol} onClick={() => setSymbol(asset.symbol)} className={symbol === asset.symbol ? 'active' : ''}>{asset.symbol.split('-')[0]}</button>)}</div></div><PriceChart /></section><section className="panel order-panel"><div className="panel-head compact"><div><p className="eyebrow">QUICK TRADE</p><h2>Place an order</h2></div><span className="order-status"><i></i> Instant</span></div><div className="segmented"><button className={side === 'Buy' ? 'active buy' : ''} onClick={() => setSide('Buy')}>Buy</button><button className={side === 'Sell' ? 'active sell' : ''} onClick={() => setSide('Sell')}>Sell</button></div><label className="field-label">ASSET</label><div className="select-field"><span className="coin btc small">₿</span><strong>{symbol}</strong><span className="field-muted">Bitcoin</span><ChevronDown size={16}/></div><div className="field-row"><label><span className="field-label">AMOUNT</span><div className="input-field"><input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal"/><span>BTC</span></div></label><label><span className="field-label">EST. VALUE</span><div className="input-field readonly"><span>$16,742.50</span><span>USDC</span></div></label></div><div className="fee-row"><span>Network fee</span><strong>$0.42</strong></div><div className="fee-row"><span>Max slippage</span><strong>0.50%</strong></div><button className={side === 'Buy' ? 'execute-button buy-button' : 'execute-button sell-button'}>{side} {symbol.split('-')[0]} <ArrowUpRight size={17}/></button><p className="execution-note"><ShieldCheck size={14}/> You remain in control of your funds</p></section></div>
-      <section className="lower-grid"><div className="panel signals-panel"><div className="panel-head compact"><div><p className="eyebrow">AI QUANT FEED</p><h2>Signals worth watching</h2></div><button className="view-all">View all <ArrowUpRight size={14}/></button></div><div className="signal-list">{signals.map((signal) => <SignalCard key={signal.symbol} signal={signal}/>)}</div></div><ChatPanel /></section>
-      <footer><span>OMEGACLAW <b>•</b> AUTONOMOUS QUANT DECISION INTELLIGENCE</span><span><i className="live-dot"></i> Data refreshed 12 seconds ago</span></footer>
+      <header className="topbar"><button className="menu-button" onClick={() => setMobileOpen(true)}><Menu size={20}/></button><div className="crumb"><span>Workspace</span><span>/</span><strong>{active}</strong></div><div className="top-actions"><div className="network"><i className={error ? 'offline' : ''}></i><span>True Markets</span><strong>{error ? 'Unavailable' : 'Public data'}</strong></div><button className="icon-button" aria-label="Search unavailable"><Search size={18}/></button><div className="top-avatar">P</div></div></header>
+      <div className="page-head"><div><p className="eyebrow">READ-ONLY MARKET WORKSPACE</p><h1>Know what is real<span className="accent">.</span></h1><p className="subhead">AegisFlux shows verified market data and clearly labels everything it cannot yet prove.</p></div><button className="fund-button" disabled><WalletCards size={17}/> Account unavailable</button></div>
+      <div className="stats-grid"><div className="stat-card featured"><span className="stat-label">ACCOUNT BALANCE</span><div className="metric">Unavailable</div><div className="stat-change"><AlertTriangle size={15}/> No authenticated account connection</div></div><div className="stat-card"><span className="stat-label">PAPER POSITION</span><div className="metric">No position</div><div className="metric-foot">No paper execution loaded</div></div><div className="stat-card"><span className="stat-label">DATA STATUS</span><div className="metric">{error ? 'Unavailable' : 'Connected'}</div><div className="stat-change"><span className={error ? 'dot red' : 'dot green'}></span>{error || source || 'Waiting for gateway'}</div></div></div>
+      {error && <div className="panel state-panel"><AlertTriangle size={20}/><div><strong>Market data is unavailable</strong><p>{error}. No balances, signals, chart, or order state is fabricated.</p></div></div>}
+      <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><p className="eyebrow">VERIFIED MARKET SNAPSHOT</p><div className="instrument"><span className="coin btc">₿</span><h2>{selected?.symbol ?? 'No market selected'}</h2><span className="instrument-name">{selected ? 'Public price' : 'Waiting for data'}</span><span className="live-pill">{selected ? 'LIVE' : 'OFFLINE'}</span></div></div><div className="chart-price"><strong>{selected ? `$${formatPrice(selected.price)}` : '—'}</strong><span className={selected && selected.change_24h >= 0 ? 'positive-text' : 'negative-text'}>{selected ? `${selected.change_24h >= 0 ? '+' : ''}${selected.change_24h.toFixed(2)}%` : '—'}</span></div></div><div className="chart-controls"><div className="market-selector">{prices.map((asset) => <button key={asset.symbol} onClick={() => setSelectedSymbol(asset.symbol)} className={selected?.symbol === asset.symbol ? 'active' : ''}>{asset.symbol.split('-')[0]}</button>)}</div></div><div className="empty-chart"><Activity size={26}/><strong>Historical chart not connected</strong><span>Only the current public snapshot is shown until timestamped chart data is wired.</span></div>{selected && <div className="chart-source">Source: {source} · {network} · received {ageLabel(selected.as_of)}</div>}</section><section className="panel order-panel"><div className="panel-head compact"><div><p className="eyebrow">EXECUTION</p><h2>Not available</h2></div><span className="order-status"><i></i> Disabled</span></div><div className="blocked-card"><ShieldCheck size={24}/><strong>Authenticated trading is disabled</strong><p>The gateway rejects venue execution until the paper lifecycle, reconciliation, audit, and kill-plane gates are complete.</p><button disabled>Execution disabled</button></div></section></div>
+      <section className="lower-grid"><div className="panel signals-panel"><div className="panel-head compact"><div><p className="eyebrow">QUANT RESEARCH</p><h2>No validated signals</h2></div></div><div className="blocked-card compact"><AlertTriangle size={20}/><p>The current quant baseline is a paper research module. It has not produced a validated live signal feed, confidence score, or forecast calibration artifact.</p></div></div><div className="panel chat-panel"><div className="panel-head compact"><div><p className="eyebrow">AGENT STATUS</p><h2>AegisFlux is bounded</h2></div><span className="ai-status"><i></i> Paper only</span></div><div className="blocked-card compact"><ShieldCheck size={20}/><p>The coordinator can evaluate typed paper decisions and record evidence. It cannot access secrets, submit venue orders, override risk, or claim account state.</p></div></div></section>
+      <footer><span>AEGISFLUX <b>•</b> VERIFIED MARKET DATA / PAPER CONTROLS</span><span><i className="live-dot"></i> No unsupported claims</span></footer>
     </section>
   </main>;
 }

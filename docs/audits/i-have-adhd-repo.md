@@ -2,11 +2,11 @@
 
 ## Executive conclusion
 
-`dgithinjibit/i-have-adhd` is a small, focused agent-output product rather than a general agent runtime. Its core idea is to convert a response-style specification into a portable, explicitly activated skill, then add thin adapters for several agent hosts. The strongest parts to reuse for OmegaClaw are the **single canonical behavior file**, **explicit session-scoped activation with a clear off switch**, **fail-safe always-on orchestration**, **host-specific thin adapters**, and **paired baseline/candidate evaluation with blind judging**. The strongest parts to adapt rather than copy are its response rules, its persistence model, its multi-host packaging strategy, and its evaluation gate.
+`dgithinjibit/i-have-adhd` is a small, focused agent-output product rather than a general agent runtime. Its core idea is to convert a response-style specification into a portable, explicitly activated skill, then add thin adapters for several agent hosts. The strongest parts to reuse for AegisFlux are the **single canonical behavior file**, **explicit session-scoped activation with a clear off switch**, **fail-safe always-on orchestration**, **host-specific thin adapters**, and **paired baseline/candidate evaluation with blind judging**. The strongest parts to adapt rather than copy are its response rules, its persistence model, its multi-host packaging strategy, and its evaluation gate.
 
 The repository is especially valuable as a reference for **agent UX contracts**. It defines a user-visible interaction model: action first, numbered bounded steps, visible state, one concrete next action, no tangents, and explicit safety exceptions. It also treats the UX contract as a versioned artifact that must be tested, synchronized across mirrors, loaded through host-native entry points, and measured against a baseline.
 
-It should not be copied verbatim into OmegaClaw without normalizing provenance and host assumptions. The requested repository is a public fork of `ayghri/i-have-adhd`; the checked-in manifests, README commands, homepage fields, and many installation examples still point to the upstream repository. The checked-in evaluation results are useful evidence, but the release gate is explicitly failed and two important evaluation limitations are documented.
+It should not be copied verbatim into AegisFlux without normalizing provenance and host assumptions. The requested repository is a public fork of `ayghri/i-have-adhd`; the checked-in manifests, README commands, homepage fields, and many installation examples still point to the upstream repository. The checked-in evaluation results are useful evidence, but the release gate is explicitly failed and two important evaluation limitations are documented.
 
 ## Scope and reproducibility
 
@@ -29,14 +29,14 @@ The product promise is intentionally narrow: prevent a coding agent from burying
 
 The canonical skill turns those rules into a session-level contract. Its frontmatter sets `disable-model-invocation: true`, so installation does not by itself imply that the model should invoke the skill. The skill says that rules persist for the session and turn off only when the reader says `stop adhd mode` or `normal mode`. It explicitly permits exceptions for detailed explanations, destructive actions requiring confirmation, debugging spirals, genuine ambiguity, and host-level system instructions.[3]
 
-This is a strong UX pattern for OmegaClaw because it separates four concerns that are often conflated:
+This is a strong UX pattern for AegisFlux because it separates four concerns that are often conflated:
 
 1. **Behavior definition:** a readable, editable response contract.
 2. **Activation:** an explicit command or opt-in flag rather than silent global behavior.
 3. **Persistence:** a session-level state model with a user-controlled stop phrase.
 4. **Safety exceptions:** explicit precedence for confirmation, ambiguity, and host constraints.
 
-The response rules are not universal correctness rules. They shape presentation. The skill itself says list caps do not limit analysis or search and that explicit output contracts win over style rules. OmegaClaw should preserve this distinction. A style layer must not shorten a required migration plan, replace uncertainty with an invented cause, or override a user-requested output format.
+The response rules are not universal correctness rules. They shape presentation. The skill itself says list caps do not limit analysis or search and that explicit output contracts win over style rules. AegisFlux should preserve this distinction. A style layer must not shorten a required migration plan, replace uncertainty with an invented cause, or override a user-requested output format.
 
 ## Architecture and orchestration
 
@@ -44,7 +44,7 @@ The response rules are not universal correctness rules. They shape presentation.
 
 `skills/i-have-adhd/SKILL.md` is declared to be the source of truth. `.cursor/skills/i-have-adhd/SKILL.md` is a real copied file, not a symlink, and the repository has a workflow that fails when the two differ. The contributor guidance tells maintainers to edit the canonical file first and copy it to the mirror.[4] The checked-out files compare equal.
 
-**Reuse for OmegaClaw:** adopt one canonical behavior artifact and make every adapter load it or be generated from it. Add an automated drift check for any host-specific copy. If OmegaClaw has a native prompt-policy registry, keep the human-readable source in the repository and treat generated host files as build outputs or verified mirrors.
+**Reuse for AegisFlux:** adopt one canonical behavior artifact and make every adapter load it or be generated from it. Add an automated drift check for any host-specific copy. If AegisFlux has a native prompt-policy registry, keep the human-readable source in the repository and treat generated host files as build outputs or verified mirrors.
 
 ### Thin adapters for different agent hosts
 
@@ -52,7 +52,7 @@ The repository keeps host integration logic shallow. Claude Code and Codex use p
 
 The adapter model is preferable to maintaining different behavioral implementations. Each adapter is responsible for discovery, activation, persistence, or prompt insertion in the host's native mechanism. The rules remain shared.
 
-**Adapt for OmegaClaw:** define a small adapter interface such as `discover()`, `activate()`, `deactivate()`, `restore()`, and `injectIfMissing()`. Keep OmegaClaw's core behavior independent from transport, UI status, and persistence. Do not add a new host adapter until its activation semantics, failure behavior, and verification command are documented.
+**Adapt for AegisFlux:** define a small adapter interface such as `discover()`, `activate()`, `deactivate()`, `restore()`, and `injectIfMissing()`. Keep AegisFlux's core behavior independent from transport, UI status, and persistence. Do not add a new host adapter until its activation semantics, failure behavior, and verification command are documented.
 
 ### Pi/OMP extension state model
 
@@ -60,7 +60,7 @@ The adapter model is preferable to maintaining different behavioral implementati
 
 The extension writes custom session entries for state changes instead of relying only on in-memory state. It injects the rules once as a hidden custom message rather than on every request. It inspects the effective context through `context-compat.ts` and reinjects after compaction if the rules marker is no longer present. A later disabled marker cancels an earlier active marker. It also exposes an `ADHD ON` status indicator unless the configuration hides it. The `stop adhd mode` and `normal mode` phrases disable the mode without swallowing ordinary input when the mode is already off.[5] [6]
 
-This is the repository's strongest orchestration pattern: **state is persisted, context presence is checked separately from state, and reinjection is idempotent**. OmegaClaw should reuse that separation. A mode can be enabled in the session state while its instruction is absent from the context after compaction, truncation, or resume. Checking only a boolean is insufficient.
+This is the repository's strongest orchestration pattern: **state is persisted, context presence is checked separately from state, and reinjection is idempotent**. AegisFlux should reuse that separation. A mode can be enabled in the session state while its instruction is absent from the context after compaction, truncation, or resume. Checking only a boolean is insufficient.
 
 ### Claude/Codex always-on hooks
 
@@ -68,15 +68,15 @@ This is the repository's strongest orchestration pattern: **state is persisted, 
 
 The Node implementation checks for an explicit `.i-have-adhd-always` flag in the relevant configuration directory, reads `SKILL.md`, removes a leading frontmatter block, and prints a banner plus the rules. The repository also includes POSIX shell and PowerShell fallbacks. The hooks are deliberately opt-in, do not perform network access, and exit successfully on missing files or other failures. The tests exercise no-flag silence, frontmatter stripping, unclosed-frontmatter behavior, cross-runtime output parity, and missing-plugin resilience.[6] [10]
 
-**Reuse for OmegaClaw:** make always-on mode opt-in, local, reversible, and fail-safe. Use a single launcher or shared implementation where the host supports it, and test all native fallbacks against the same fixtures. Treat startup hooks as optional UX enhancement: a failure should disable the enhancement, not block the agent.
+**Reuse for AegisFlux:** make always-on mode opt-in, local, reversible, and fail-safe. Use a single launcher or shared implementation where the host supports it, and test all native fallbacks against the same fixtures. Treat startup hooks as optional UX enhancement: a failure should disable the enhancement, not block the agent.
 
-**Adaptation required:** the repository's flag-file paths are host-specific (`~/.claude`, OpenCode's XDG config path, and Pi's agent directory). OmegaClaw should use its own documented configuration root and should make precedence explicit when a saved session choice conflicts with a persistent default. The Pi extension already demonstrates a useful precedence rule: saved session state wins over the default flag/config setting.[5]
+**Adaptation required:** the repository's flag-file paths are host-specific (`~/.claude`, OpenCode's XDG config path, and Pi's agent directory). AegisFlux should use its own documented configuration root and should make precedence explicit when a saved session choice conflicts with a persistent default. The Pi extension already demonstrates a useful precedence rule: saved session state wins over the default flag/config setting.[5]
 
 ### OpenCode adapter
 
 `.opencode/plugins/i-have-adhd.mjs` registers the skill directory and a command through the `config` hook. It preserves an existing user-defined command, avoids duplicate skill paths, parses JSON frontmatter without adding a YAML dependency, and catches missing or malformed command files so skill discovery still works. When the opt-in flag exists, `experimental.chat.system.transform` appends the rules to the system prompt on every turn. A small driver and Python test suite exercise registration, idempotency, preservation of existing configuration, malformed frontmatter, and no-flag silence.[8] [10]
 
-The important design choice is defensive integration: the adapter does not assume it owns the host configuration. It appends only when needed and preserves user-defined entries. OmegaClaw should use the same additive behavior for configuration and prompt transforms.
+The important design choice is defensive integration: the adapter does not assume it owns the host configuration. It appends only when needed and preserves user-defined entries. AegisFlux should use the same additive behavior for configuration and prompt transforms.
 
 ## Evaluation and verification design
 
@@ -88,54 +88,54 @@ The checked-in `evals/RESULTS.md` reports a run with 14 cases, three trials, 84 
 
 These caveats make the evaluation artifact more credible, not less. It does not present a favorable score as unconditional proof. It identifies a broken case, a plausible regression mechanism, and the limits of the run.
 
-**Reuse for OmegaClaw:** reuse the paired-condition design, blind group judging, deterministic label assignment, resumable JSONL outputs, explicit cost/model/CLI recording, and release gate. Adapt the cases to OmegaClaw's actual capabilities. In particular, any case that expects the agent to edit files must run with a real fixture workspace and the same tools OmegaClaw would ship. Add cases for OmegaClaw's unique orchestration, confirmation, memory, delegation, and external-action boundaries.
+**Reuse for AegisFlux:** reuse the paired-condition design, blind group judging, deterministic label assignment, resumable JSONL outputs, explicit cost/model/CLI recording, and release gate. Adapt the cases to AegisFlux's actual capabilities. In particular, any case that expects the agent to edit files must run with a real fixture workspace and the same tools AegisFlux would ship. Add cases for AegisFlux's unique orchestration, confirmation, memory, delegation, and external-action boundaries.
 
-**Do not copy the gate unchanged:** the repository's own results show that an absolute zero-blocker gate can remain failed even when the candidate materially improves the aggregate and halves the blocker count. OmegaClaw should keep hard safety blockers absolute, but distinguish impossible-harness failures, evaluator defects, and user-visible regressions from valid release blockers.
+**Do not copy the gate unchanged:** the repository's own results show that an absolute zero-blocker gate can remain failed even when the candidate materially improves the aggregate and halves the blocker count. AegisFlux should keep hard safety blockers absolute, but distinguish impossible-harness failures, evaluator defects, and user-visible regressions from valid release blockers.
 
 ## Governance, provenance, and safety conventions
 
 `AGENTS.md` is unusually useful as an agent-facing repository contract. It tells an agent where to start, prohibits reading secrets and unrelated local state, maps the repository, identifies source-of-truth rules, and lists verification commands. Its safety policy prohibits instructions that read or transmit credentials, modify unrelated global configuration, bypass destructive confirmations, silently install or execute remote code, create persistence, or imply that the style diagnoses ADHD.[4]
 
-The same document requires hooks to be fast, bounded, fail-safe, opt-in, and free of unnecessary network access. It requires evaluation code to avoid executing model output, production access, unrelated user files, externally visible actions, and unbounded cost. It calls for explicit provider budgets and comparable conditions. These are good defaults for OmegaClaw's own agent guide.
+The same document requires hooks to be fast, bounded, fail-safe, opt-in, and free of unnecessary network access. It requires evaluation code to avoid executing model output, production access, unrelated user files, externally visible actions, and unbounded cost. It calls for explicit provider budgets and comparable conditions. These are good defaults for AegisFlux's own agent guide.
 
 `CONTRIBUTING.md` and the pull-request template add authorship and provenance disclosure, human verification, known limitations, safety and side-effect checkboxes, network and cost disclosure, compatibility checks, and a requirement to report skipped or failed checks. The template also asks contributors to identify whether a change was human-authored, agent-authored, or hybrid.[4] [10]
 
-**Reuse for OmegaClaw:** copy the governance pattern, not the wording. Require each agent-facing change to declare: what behavior changed, which host entry points are affected, what permissions/network/cost are involved, what human verification occurred, and what remains uncertain. This is particularly useful for prompt changes because prompt text can expand authority without looking like executable code.
+**Reuse for AegisFlux:** copy the governance pattern, not the wording. Require each agent-facing change to declare: what behavior changed, which host entry points are affected, what permissions/network/cost are involved, what human verification occurred, and what remains uncertain. This is particularly useful for prompt changes because prompt text can expand authority without looking like executable code.
 
-## What OmegaClaw should reuse, adapt, or avoid
+## What AegisFlux should reuse, adapt, or avoid
 
-| Repository pattern | Decision for OmegaClaw | Rationale and adaptation |
+| Repository pattern | Decision for AegisFlux | Rationale and adaptation |
 | --- | --- | --- |
-| One canonical, human-readable behavior file plus verified mirrors | **Reuse** | Prevents host-specific prompt drift. Add generated-file or checksum checks if OmegaClaw has more adapters. |
-| Explicit activation and a plain-language stop command | **Reuse** | Makes a behavior mode discoverable and reversible. Preserve default-off behavior unless OmegaClaw has a separately consented global policy. |
-| Persistent session state separate from effective-context presence | **Reuse** | Handles compaction, resume, and truncation correctly. Add tests for OmegaClaw's context lifecycle. |
-| Opt-in flag for always-on mode with fail-safe startup hooks | **Reuse** | Bounds surprise and avoids blocking agent startup. Use OmegaClaw's own config directory and precedence rules. |
-| Thin host adapters that preserve user configuration | **Reuse** | Keeps the behavior portable and reduces duplicated logic. Define an OmegaClaw adapter contract. |
+| One canonical, human-readable behavior file plus verified mirrors | **Reuse** | Prevents host-specific prompt drift. Add generated-file or checksum checks if AegisFlux has more adapters. |
+| Explicit activation and a plain-language stop command | **Reuse** | Makes a behavior mode discoverable and reversible. Preserve default-off behavior unless AegisFlux has a separately consented global policy. |
+| Persistent session state separate from effective-context presence | **Reuse** | Handles compaction, resume, and truncation correctly. Add tests for AegisFlux's context lifecycle. |
+| Opt-in flag for always-on mode with fail-safe startup hooks | **Reuse** | Bounds surprise and avoids blocking agent startup. Use AegisFlux's own config directory and precedence rules. |
+| Thin host adapters that preserve user configuration | **Reuse** | Keeps the behavior portable and reduces duplicated logic. Define an AegisFlux adapter contract. |
 | Before/after README with a single next action | **Reuse** | Communicates the product in seconds and demonstrates observable behavior. |
-| Ten ADHD-oriented rules | **Adapt** | Re-evaluate terms such as five-item list caps, time estimates, and no closers against OmegaClaw tasks and user preferences. Keep explicit output-contract and safety exceptions. |
-| Medical framing and ADHD terminology | **Adapt carefully** | Keep the non-diagnostic boundary. OmegaClaw should describe the feature as a user-selectable communication style, not a clinical capability. |
-| Large multi-host installation matrix | **Adapt** | Publish only hosts OmegaClaw actually supports. For each host, include install, activation, verify, update, uninstall, and always-on behavior. |
+| Ten ADHD-oriented rules | **Adapt** | Re-evaluate terms such as five-item list caps, time estimates, and no closers against AegisFlux tasks and user preferences. Keep explicit output-contract and safety exceptions. |
+| Medical framing and ADHD terminology | **Adapt carefully** | Keep the non-diagnostic boundary. AegisFlux should describe the feature as a user-selectable communication style, not a clinical capability. |
+| Large multi-host installation matrix | **Adapt** | Publish only hosts AegisFlux actually supports. For each host, include install, activation, verify, update, uninstall, and always-on behavior. |
 | Absolute zero-blocker release gate | **Adapt** | Retain hard safety blockers, but classify evaluator defects and impossible harness cases separately. Require a reproducible disposition for every failure. |
-| Upstream `ayghri` URLs in the fork | **Do not copy** | Normalize repository URL, package homepage, manifests, examples, and attribution to OmegaClaw's actual source. Preserve third-party credit where code or concepts are reused. |
-| Full repository structure as a starting template | **Do not copy wholesale** | The source is a plugin/skill product with several host adapters. OmegaClaw should keep only the adapters, lifecycle hooks, tests, and eval machinery that match its runtime. |
+| Upstream `ayghri` URLs in the fork | **Do not copy** | Normalize repository URL, package homepage, manifests, examples, and attribution to AegisFlux's actual source. Preserve third-party credit where code or concepts are reused. |
+| Full repository structure as a starting template | **Do not copy wholesale** | The source is a plugin/skill product with several host adapters. AegisFlux should keep only the adapters, lifecycle hooks, tests, and eval machinery that match its runtime. |
 
 ## Prioritized recommendations
 
-### P0: Define OmegaClaw's behavior contract and lifecycle
+### P0: Define AegisFlux's behavior contract and lifecycle
 
 Create one canonical Markdown or structured policy file for the desired response behavior. Specify default state, session state, persistent opt-in state, precedence between them, the exact activation command, the exact deactivation phrases, and what happens after resume, compaction, or context truncation. Keep safety and explicit output-format requirements above style preferences.
 
 ### P0: Implement idempotent, fail-safe injection
 
-Separate `modeEnabled` from `rulesPresentInEffectiveContext`. Inject only when the mode is enabled and the marker is absent. Add a disabled marker or equivalent cancellation mechanism if previous instructions can remain in context. Ensure optional style injection cannot prevent OmegaClaw from starting.
+Separate `modeEnabled` from `rulesPresentInEffectiveContext`. Inject only when the mode is enabled and the marker is absent. Add a disabled marker or equivalent cancellation mechanism if previous instructions can remain in context. Ensure optional style injection cannot prevent AegisFlux from starting.
 
 ### P1: Add host-adapter and mirror checks
 
-Keep one core implementation and thin adapters. Preserve user configuration when adding commands, paths, or transforms. Add CI checks for synchronized mirrors and isolated load tests for each supported OmegaClaw host. Avoid claiming support for hosts that have only metadata and no executable verification.
+Keep one core implementation and thin adapters. Preserve user configuration when adding commands, paths, or transforms. Add CI checks for synchronized mirrors and isolated load tests for each supported AegisFlux host. Avoid claiming support for hosts that have only metadata and no executable verification.
 
-### P1: Build an OmegaClaw-specific evaluation set
+### P1: Build an AegisFlux-specific evaluation set
 
-Start with the source repository's 14-case shape, then add real-tool cases for file edits and agent-owned actions. Include confirmation-required operations, ambiguous requests, partial failures, external side effects, memory/context restoration, and any OmegaClaw-specific delegation. Blind the judge, record model/runner/CLI/cases/trials/rubric/cost, and run enough trials to distinguish small deltas from noise.
+Start with the source repository's 14-case shape, then add real-tool cases for file edits and agent-owned actions. Include confirmation-required operations, ambiguous requests, partial failures, external side effects, memory/context restoration, and any AegisFlux-specific delegation. Blind the judge, record model/runner/CLI/cases/trials/rubric/cost, and run enough trials to distinguish small deltas from noise.
 
 ### P2: Establish release and provenance controls
 
@@ -143,7 +143,7 @@ Require PR-level disclosure of authorship, human verification, permissions, netw
 
 ## Bottom line
 
-Reuse this repository primarily as a **reference architecture for agent behavior packaging and UX discipline**, not as an OmegaClaw feature specification. Its most transferable contribution is the relationship between a canonical behavior contract, reversible activation, lifecycle-aware injection, defensive adapters, and measured UX outcomes. Adapt the wording, persistence paths, host contracts, and evaluation cases to OmegaClaw. Treat the fork provenance, unverified platform claims, and failed release gate as constraints that must be resolved before any direct reuse.
+Reuse this repository primarily as a **reference architecture for agent behavior packaging and UX discipline**, not as an AegisFlux feature specification. Its most transferable contribution is the relationship between a canonical behavior contract, reversible activation, lifecycle-aware injection, defensive adapters, and measured UX outcomes. Adapt the wording, persistence paths, host contracts, and evaluation cases to AegisFlux. Treat the fork provenance, unverified platform claims, and failed release gate as constraints that must be resolved before any direct reuse.
 
 ## References
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for the paper-first OmegaClaw architecture.
+Accepted for the paper-first AegisFlux architecture.
 
 ## Decision
 

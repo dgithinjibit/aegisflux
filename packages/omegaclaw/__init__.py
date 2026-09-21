@@ -1,1 +1,0 @@
-"""Bounded OmegaClaw decision coordination."""

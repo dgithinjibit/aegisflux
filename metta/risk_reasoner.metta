@@ -1,4 +1,4 @@
-; OmegaClaw MeTTa policy source: metta-risk-v1
+; AegisFlux MeTTa policy source: metta-risk-v1
 ; This policy is inside the pre-trade risk boundary. It receives typed facts only.
 ; It cannot access network, secrets, venue APIs, or restart permissions.
 ; Missing or malformed facts must be rejected by the host before evaluation.

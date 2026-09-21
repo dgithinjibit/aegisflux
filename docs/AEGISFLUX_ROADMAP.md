@@ -1,8 +1,8 @@
-# OmegaClaw Roadmap
+# AegisFlux Roadmap
 
 ## Decision summary
 
-OmegaClaw should be built as an **internal decision agent around a deterministic trading-control platform**, not as an unrestricted autonomous trader. The agent may consume quant signals, request explanations, compare scenarios, and invoke approved analysis tools. It must not hold exchange credentials, construct arbitrary live orders, bypass the risk service, or restart trading after a stop. Quantitative signals, MeTTa symbolic risk reasoning, order execution, reconciliation, and emergency controls must remain separate components with typed interfaces.
+AegisFlux should be built as an **internal decision agent around a deterministic trading-control platform**, not as an unrestricted autonomous trader. The agent may consume quant signals, request explanations, compare scenarios, and invoke approved analysis tools. It must not hold exchange credentials, construct arbitrary live orders, bypass the risk service, or restart trading after a stop. Quantitative signals, MeTTa symbolic risk reasoning, order execution, reconciliation, and emergency controls must remain separate components with typed interfaces.
 
 The audited `dgithinjibit/skills` repository is suitable as a supplemental engineering workflow dependency. It is not a trading-control framework and provides no evidence of market-data validation, pre-trade limits, order authorization, reconciliation, kill switches, surveillance, or trading incident response.[1] The audited `dgithinjibit/i-have-adhd` repository is useful as a reference for canonical agent policy, reversible session state, idempotent context injection, thin adapters, and blind evaluation. Its fork provenance and failed checked-in release gate mean it should be adapted rather than copied.[2] The quantitative research supports a small, transparent, cost-aware, paper-first system with an independent risk gate and an independent kill plane.[3]
 
@@ -14,7 +14,7 @@ The audited `dgithinjibit/skills` repository is suitable as a supplemental engin
 
 | Component | Owns | Explicitly cannot do |
 |---|---|---|
-| **OmegaClaw agent** | User interaction, run coordination, explanations, bounded research requests, and presentation of structured decisions | Read secrets; submit exchange orders; edit risk policy at runtime; override a block; restart after a kill; infer missing venue semantics |
+| **AegisFlux agent** | User interaction, run coordination, explanations, bounded research requests, and presentation of structured decisions | Read secrets; submit exchange orders; edit risk policy at runtime; override a block; restart after a kill; infer missing venue semantics |
 | **Quant research and signal service** | Point-in-time features, walk-forward models, signal versions, experiment ledger, and desired exposures | Hold credentials; approve risk; create venue-specific orders; alter the audit log |
 | **Market-data service** | Raw event capture, normalization, availability timestamps, data-quality status, and historical snapshots | Rewrite historical inputs silently; declare a signal tradable when freshness or book integrity fails |
 | **Portfolio and risk service** | Positions, balances, exposure, limits, risk state, and pre-trade decisions | Increase the approved target; depend on the agent's natural-language answer; submit an order directly to a venue |
@@ -22,7 +22,7 @@ The audited `dgithinjibit/skills` repository is suitable as a supplemental engin
 | **Execution service** | Order construction from an approved delta, idempotent client IDs, pacing, cancel/replace, acknowledgements, fills, and execution-quality metrics | Exceed the approved target; approve its own risk; retry an ambiguous submission without idempotency and reconciliation |
 | **Ledger and reconciliation service** | Immutable order/fill/position/balance state, venue comparison, mismatch detection, and recovery workflow | Hide unresolved mismatches; mark a position reconciled without evidence |
 | **Kill plane** | Strategy stop, venue stop, global new-order block, cancel-all, and bounded flattening where separately authorized | Depend on the strategy process or agent; auto-resume after a stop; grant new permissions |
-| **True Markets adapter** | A future translation between OmegaClaw execution intents and documented True Markets semantics | Define OmegaClaw policy; invent unsupported order semantics; be enabled before contract, signing, credential, and failure tests pass |
+| **True Markets adapter** | A future translation between AegisFlux execution intents and documented True Markets semantics | Define AegisFlux policy; invent unsupported order semantics; be enabled before contract, signing, credential, and failure tests pass |
 | **Audit and observability plane** | Append-only decision events, configuration and version evidence, metrics, alerts, and incident reconstruction | Be edited by the strategy or agent; accept mutable explanations that replace recorded facts |
 
 The critical boundary is between **desired exposure**, **risk-approved exposure**, and **venue order**. A signal emits a desired target. The risk service, including MeTTa policy evaluation, emits an approved target or a block. Execution can trade only the delta to that approved target. The adapter can transmit only an execution instruction signed or authorized by the execution service. No natural-language response is an authority boundary.
@@ -48,7 +48,7 @@ Walk-forward model registry and signal service
 Signal: desired exposure + model evidence
           |
           v
-OmegaClaw decision coordinator
+AegisFlux decision coordinator
           |
           v
 Typed risk context -> MeTTa symbolic policy kernel
@@ -70,14 +70,14 @@ True Markets adapter (testnet first)             acks / fills / rejects
 Audit log, dashboards, alerts, and kill plane
 
 Independent kill plane: blocks new orders and cancels working orders
-without depending on OmegaClaw, signal, or execution health.
+without depending on AegisFlux, signal, or execution health.
 ```
 
 The data layer must retain both **event time** and **availability time**. A feature may be used only when its availability timestamp is no later than the simulated or live decision timestamp. Raw events, normalized events, corrections, reconnects, and quarantined messages must be retained so that a decision can be replayed without silently reconstructing history.[3]
 
 ### 1.3 Environment separation
 
-OmegaClaw needs separate credentials, configuration, storage, and network policy for four environments:
+AegisFlux needs separate credentials, configuration, storage, and network policy for four environments:
 
 1. **Research:** offline or read-only data. No order or venue credentials.
 2. **Paper:** deterministic simulator and live market-data replay or observation. No venue order credentials. This is the first operational target.
@@ -264,17 +264,17 @@ A future live review requires independent sign-off for venue semantics, signing 
 
 ## 6. Exact repository changes by phase
 
-The paths below are the intended OmegaClaw repository changes. They are a concrete target layout, not a claim that these files already exist. The generic skills repositories should be pinned as dependencies or vendored references, never treated as the trading control layer.
+The paths below are the intended AegisFlux repository changes. They are a concrete target layout, not a claim that these files already exist. The generic skills repositories should be pinned as dependencies or vendored references, never treated as the trading control layer.
 
 ### Phase 0: establish authority, provenance, and fail-closed boundaries
 
 **Add or change:**
 
-- `README.md`: state that OmegaClaw is paper-first and that live trading is not implemented; document the environment matrix and the no-credential rule for the agent.
+- `README.md`: state that AegisFlux is paper-first and that live trading is not implemented; document the environment matrix and the no-credential rule for the agent.
 - `ARCHITECTURE.md`: add the component boundaries, data flow, authority model, and lifecycle from this roadmap.
 - `docs/adr/0001-control-boundaries.md`: record that signal, risk, execution, reconciliation, and kill plane are separate authorities.
 - `docs/adr/0002-time-and-replay.md`: define event time, availability time, decision clock, replay semantics, and timezone policy.
-- `docs/policies/agent-capabilities.yaml`: enumerate tools by role. `research`, `planning`, `review`, and `OmegaClaw` agent roles receive no order or secret capability.
+- `docs/policies/agent-capabilities.yaml`: enumerate tools by role. `research`, `planning`, `review`, and `AegisFlux` agent roles receive no order or secret capability.
 - `docs/policies/environments.yaml`: define research, paper, testnet, and live values. Reject unknown or contradictory values.
 - `docs/policies/restart.yaml`: define human acknowledgement, reconciliation, cooldown, and canary requirements.
 - `vendor/approved-skills.yaml`: pin the selected `skills` source, commit, checksum, license, and update owner. Correct all package, README, plugin, marketplace, and installer references to the chosen source before consumption.
@@ -300,22 +300,22 @@ The paths below are the intended OmegaClaw repository changes. They are a concre
 
 **Exit criteria:** the same snapshot, code, and model artifact reproduce the same signal; every feature passes availability checks; leakage tests pass; costs are explicit; and no research process has credentials or execution permissions.
 
-### Phase 2: OmegaClaw decision coordinator and MeTTa risk kernel
+### Phase 2: AegisFlux decision coordinator and MeTTa risk kernel
 
 **Add or change:**
 
-- `packages/omegaclaw/`: implement bounded run creation, request validation, state restoration, tool allowlists, timeout and cost budgets, and structured decision presentation.
+- `packages/aegisflux/`: implement bounded run creation, request validation, state restoration, tool allowlists, timeout and cost budgets, and structured decision presentation.
 - `packages/risk/`: implement authoritative ledger snapshots, hard numerical limits, exposure and rate calculations, expiry checks, and `approved`/`reduced`/`blocked` results.
 - `packages/metta/`: load versioned rules, validate typed facts and units, execute deterministically, emit reason codes and proof or explanation objects, and fail closed on errors.
 - `policy/metta/risk_rules.metta`: store the first versioned symbolic ruleset. Keep environment authorization and kill state in the rule inputs.
 - `schemas/risk-context.schema.json` and `schemas/risk-decision.schema.json`: define the exact facts, units, result states, limits, reasons, policy hash, and expiry.
 - `tests/risk/`: cover every limit, missing fact, malformed decimal, stale input, disagreement cap, kill state, policy mismatch, and MeTTa runtime failure.
 - `docs/adr/0003-metta-authority.md`: state that MeTTa is inside the risk boundary and cannot access network, secrets, or execution.
-- `packages/agent_policy/canonical.md`: define OmegaClaw's agent behavior contract, activation and deactivation, default/session/persistent state, precedence after resume or compaction, safety exceptions, and explicit output contracts.
+- `packages/agent_policy/canonical.md`: define AegisFlux's agent behavior contract, activation and deactivation, default/session/persistent state, precedence after resume or compaction, safety exceptions, and explicit output contracts.
 - `packages/agent_policy/adapters/`: add only thin, verified host adapters. Each adapter must preserve existing configuration, be idempotent, and fail safe if optional injection fails.
-- `evals/agent_cases.jsonl` and `evals/judge/`: adapt the audited blind evaluation shape to real OmegaClaw tools. Include confirmation, delegation, memory restoration, partial failure, external side effect, and unsupported venue question cases.
+- `evals/agent_cases.jsonl` and `evals/judge/`: adapt the audited blind evaluation shape to real AegisFlux tools. Include confirmation, delegation, memory restoration, partial failure, external side effect, and unsupported venue question cases.
 
-**Exit criteria:** an OmegaClaw run can explain a blocked or reduced decision from immutable evidence; no agent response can change the effective risk decision; MeTTa and numerical gates fail closed; session policy survives compaction without duplicate injection; and all delegation has a recorded depth, child count, timeout, cost, and cancellation path.
+**Exit criteria:** an AegisFlux run can explain a blocked or reduced decision from immutable evidence; no agent response can change the effective risk decision; MeTTa and numerical gates fail closed; session policy survives compaction without duplicate injection; and all delegation has a recorded depth, child count, timeout, cost, and cancellation path.
 
 ### Phase 3: paper execution, ledger, reconciliation, and kill plane
 
@@ -355,7 +355,7 @@ The paths below are the intended OmegaClaw repository changes. They are a concre
 - `docs/policies/live_authorization.yaml`: define the human and service authorization matrix, maximum initial notional, allowed instruments, allowed order types, and restart authority.
 - `ops/dashboards/live-readiness/`: add reconciliation, execution quality, kill, and incident dashboards only after testnet evidence is accepted.
 - `runbooks/live-incident.md`: define notification, stop, cancellation, reconciliation, evidence preservation, and restart procedures.
-- Deployment configuration: add live capability only through a protected, manually approved release. Never make it available to planning, coding, review, research, or general OmegaClaw agent roles.
+- Deployment configuration: add live capability only through a protected, manually approved release. Never make it available to planning, coding, review, research, or general AegisFlux agent roles.
 
 **Exit criteria:** none of these changes imply that live trading is safe or legally permitted. They only make the review surface explicit. A missing venue semantic, signing test, credential boundary, risk control, reconciliation test, monitoring signal, or restart approval keeps live capability disabled.
 
@@ -363,7 +363,7 @@ The paths below are the intended OmegaClaw repository changes. They are a concre
 
 ### Reuse
 
-Adopt the engineering repository's specification, ticket decomposition, test-driven development, diagnosis, documentation, invocation metadata, and promoted-set consistency ideas for changes to OmegaClaw. Adopt the ADHD repository's canonical behavior file, reversible session state, separate mode state from effective-context presence, idempotent reinjection, fail-safe optional hooks, defensive configuration integration, provenance disclosures, and blind paired evaluation.[1] [2]
+Adopt the engineering repository's specification, ticket decomposition, test-driven development, diagnosis, documentation, invocation metadata, and promoted-set consistency ideas for changes to AegisFlux. Adopt the ADHD repository's canonical behavior file, reversible session state, separate mode state from effective-context presence, idempotent reinjection, fail-safe optional hooks, defensive configuration integration, provenance disclosures, and blind paired evaluation.[1] [2]
 
 ### Adapt
 
@@ -385,7 +385,7 @@ Do not use a skill prompt, router, review instruction, agent style policy, or mo
 8. Which ledger is authoritative during venue outage, and what is the maximum permitted period of unresolved state? Which mismatches block only one strategy or venue, and which trigger a global stop?
 9. What storage, retention, access, integrity, and export requirements apply to raw market data, decisions, venue responses, credentials metadata, and incident evidence?
 10. What neobrokerage functions are actually in scope, including custody, customer accounts, suitability, KYC, anti-money-laundering, sanctions, surveillance, disclosures, and jurisdictional licensing? These questions require legal and compliance owners; this roadmap does not answer them.
-11. Which hosts will OmegaClaw support for its agent policy, and what executable load, activation, resume, compaction, and fail-safe tests prove each adapter? Metadata alone is not compatibility evidence.
+11. Which hosts will AegisFlux support for its agent policy, and what executable load, activation, resume, compaction, and fail-safe tests prove each adapter? Metadata alone is not compatibility evidence.
 12. What operator staffing, on-call coverage, incident severity model, and restart authority exist for paper, testnet, and any future live environment?
 
 ## 9. Non-goals
@@ -394,14 +394,14 @@ This roadmap does not promise a profitable strategy, current factor efficacy, or
 
 ## 10. Release posture
 
-At the end of Phase 1, OmegaClaw is a reproducible research and signal system. At the end of Phase 2, it is a risk-decision system with MeTTa-backed, fail-closed policy evaluation. At the end of Phase 3, it is a paper-trading system with reconciliation, auditability, monitoring, and an independent kill plane. At the end of Phase 4, if the prerequisites are satisfied, it may be a testnet integration. **None of these milestones is production readiness.**
+At the end of Phase 1, AegisFlux is a reproducible research and signal system. At the end of Phase 2, it is a risk-decision system with MeTTa-backed, fail-closed policy evaluation. At the end of Phase 3, it is a paper-trading system with reconciliation, auditability, monitoring, and an independent kill plane. At the end of Phase 4, if the prerequisites are satisfied, it may be a testnet integration. **None of these milestones is production readiness.**
 
-Production readiness cannot be claimed until OmegaClaw has verified venue order semantics, authentication and signing, scoped credentials, pre-trade and post-trade controls, idempotent order lifecycle handling, position and balance reconciliation, kill-plane behavior, monitoring, incident response, and the required legal or compliance approvals. The default outcome when any of those facts is missing is `BLOCKED`.
+Production readiness cannot be claimed until AegisFlux has verified venue order semantics, authentication and signing, scoped credentials, pre-trade and post-trade controls, idempotent order lifecycle handling, position and balance reconciliation, kill-plane behavior, monitoring, incident response, and the required legal or compliance approvals. The default outcome when any of those facts is missing is `BLOCKED`.
 
 ## References
 
 [1]: docs/audits/skills-repo.md "Engineering and process audit of dgithinjibit/skills"
-[2]: docs/audits/i-have-adhd-repo.md "Audit of dgithinjibit/i-have-adhd for OmegaClaw reuse"
+[2]: docs/audits/i-have-adhd-repo.md "Audit of dgithinjibit/i-have-adhd for AegisFlux reuse"
 [3]: docs/audits/quant-architecture-research.md "Production quantitative trading architectures for an autonomous crypto-markets agent"
 [4]: https://www.nber.org/system/files/working_papers/w25882/w25882.pdf "Common Risk Factors in Cryptocurrency"
 [5]: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2326253 "The Probability of Backtest Overfitting"

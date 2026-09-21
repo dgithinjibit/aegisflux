@@ -1,1 +1,1 @@
-"""OmegaClaw typed service packages."""
+"""AegisFlux typed service packages."""

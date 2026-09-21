@@ -96,7 +96,7 @@ def fetch_history(symbol: str, window: str = "7d", resolution: str = "5m", asset
     base = (base_url or os.getenv("TRUE_MARKETS_MARKET_DATA_URL", "https://api.truemarkets.co")).rstrip("/")
     query = urlencode({"symbol": symbol, "window": window, "resolution": resolution, "asset_class": asset_class})
     url = f"{base}/v1/defi/market/prices/history?{query}"
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "omegaclaw-phase1/0.1"})
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "aegisflux-phase1/0.1"})
     with urlopen(request, timeout=timeout) as response:
         payload = json.load(response)
     return normalize_history_payload(payload, url)

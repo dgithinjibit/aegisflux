@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://omegaclaw.local/schemas/decision-envelope.schema.json",
-  "title": "OmegaClaw Decision Envelope",
+  "$id": "https://aegisflux.local/schemas/decision-envelope.schema.json",
+  "title": "AegisFlux Decision Envelope",
   "type": "object",
   "additionalProperties": false,
   "required": ["run_id", "request_id", "decision_id", "created_at", "environment", "source_commit", "config_version", "schema_version", "policy_version", "actor"],

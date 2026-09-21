@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://omegaclaw.local/schemas/risk-decision.schema.json",
-  "title": "OmegaClaw Risk Decision",
+  "$id": "https://aegisflux.local/schemas/risk-decision.schema.json",
+  "title": "AegisFlux Risk Decision",
   "type": "object",
   "additionalProperties": false,
   "required": ["decision_id", "status", "proposed_target", "approved_target", "limit_snapshot", "policy_version", "policy_hash", "facts", "reason_codes", "proof", "expires_at", "integrity_hash"],

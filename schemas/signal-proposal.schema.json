@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://omegaclaw.local/schemas/signal-proposal.schema.json",
-  "title": "OmegaClaw Signal Proposal",
+  "$id": "https://aegisflux.local/schemas/signal-proposal.schema.json",
+  "title": "AegisFlux Signal Proposal",
   "type": "object",
   "additionalProperties": false,
   "required": ["decision_id", "environment", "instrument", "decision_time", "desired_target", "components", "model_version", "data_snapshot_id", "expected_horizon", "status"],

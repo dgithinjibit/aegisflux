@@ -1,4 +1,4 @@
-"""Deterministic local replay primitives for OmegaClaw paper runs."""
+"""Deterministic local replay primitives for AegisFlux paper runs."""
 from __future__ import annotations
 
 import hashlib

@@ -1,4 +1,4 @@
-"""Bounded OmegaClaw decision coordinator.
+"""Bounded AegisFlux decision coordinator.
 
 The coordinator does not call a venue and cannot modify risk results. It only
 connects a validated signal proposal to typed risk evaluation and evidence.
@@ -32,13 +32,13 @@ class RunRequest:
     child_count: int = 0
 
 
-class OmegaClawCoordinator:
+class AegisFluxCoordinator:
     def __init__(self, evidence_path: str | Path) -> None:
         self.evidence = EvidenceLog(evidence_path)
 
     def create_run(self, request: RunRequest) -> tuple[UUID, UUID]:
         if request.environment != "paper":
-            raise ValueError("OmegaClaw coordinator is paper-only until testnet gates pass")
+            raise ValueError("AegisFlux coordinator is paper-only until testnet gates pass")
         if request.depth > request.budget.max_depth:
             raise ValueError("delegation depth budget exceeded")
         if request.child_count > request.budget.max_children:

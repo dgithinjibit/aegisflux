@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from uuid import uuid4
 
-from packages.omegaclaw.coordinator import OmegaClawCoordinator, RunBudget, RunRequest
+from packages.aegisflux.coordinator import AegisFluxCoordinator, RunBudget, RunRequest
 from packages.risk.engine import policy_hash, validate_context
 
 
@@ -51,7 +51,7 @@ class Phase2Tests(unittest.TestCase):
     def test_coordinator_records_immutable_evidence_for_approved_decision(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "evidence.jsonl"
-            result = OmegaClawCoordinator(path).evaluate_signal(self.request(), self.signal(), self.facts())
+            result = AegisFluxCoordinator(path).evaluate_signal(self.request(), self.signal(), self.facts())
             decision = result["decision"]
             self.assertEqual("approved", decision["status"])
             self.assertEqual(64, len(decision["policy_hash"]))
@@ -62,7 +62,7 @@ class Phase2Tests(unittest.TestCase):
 
     def test_coordinator_blocks_active_kill_plane(self):
         with tempfile.TemporaryDirectory() as directory:
-            result = OmegaClawCoordinator(Path(directory) / "evidence.jsonl").evaluate_signal(self.request(), self.signal(), self.facts(kill_plane="global-stop"))
+            result = AegisFluxCoordinator(Path(directory) / "evidence.jsonl").evaluate_signal(self.request(), self.signal(), self.facts(kill_plane="global-stop"))
             self.assertEqual("blocked", result["decision"]["status"])
             self.assertIn("KILL_PLANE_ACTIVE", result["decision"]["reason_codes"])
 
@@ -74,7 +74,7 @@ class Phase2Tests(unittest.TestCase):
 
     def test_delegation_budget_is_bounded(self):
         with tempfile.TemporaryDirectory() as directory:
-            coordinator = OmegaClawCoordinator(Path(directory) / "evidence.jsonl")
+            coordinator = AegisFluxCoordinator(Path(directory) / "evidence.jsonl")
             with self.assertRaises(ValueError):
                 coordinator.create_run(self.request(budget=RunBudget(max_depth=0), depth=1))
             with self.assertRaises(ValueError):

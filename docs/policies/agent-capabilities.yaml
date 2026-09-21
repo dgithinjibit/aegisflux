@@ -1,7 +1,7 @@
 version: 1
 
 roles:
-  omegaclaw:
+  aegisflux:
     allow:
       - read_normalized_market_data
       - request_quant_signal
