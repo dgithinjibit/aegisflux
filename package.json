@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently \"pnpm --dir frontend dev\" \"cargo run --manifest-path backend/Cargo.toml\"",
     "build": "npm --prefix frontend run build && cargo build --manifest-path backend/Cargo.toml",
-    "test": "cargo fmt --manifest-path backend/Cargo.toml --all -- --check && cargo test --manifest-path backend/Cargo.toml && python3 -m unittest packages.test_agent packages.test_phase2 packages.test_phase3 && python3 -m unittest discover -s phase1 -p 'test_*.py' && python3 -m unittest discover -s services -p 'test_*.py'",
+    "test": "cargo fmt --manifest-path backend/Cargo.toml --all -- --check && cargo test --manifest-path backend/Cargo.toml && python3 -m unittest packages.test_agent packages.test_phase2 packages.test_phase3 phase1.test_validation && python3 -m unittest discover -s phase1 -p 'test_*.py' && python3 -m unittest discover -s services -p 'test_*.py'",
     "lint": "pnpm --dir frontend lint",
     "format": "cargo fmt --manifest-path backend/Cargo.toml --all"
   },

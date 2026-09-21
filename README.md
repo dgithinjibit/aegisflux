@@ -55,7 +55,9 @@ AegisFlux may coordinate bounded runs, request signals, request risk evaluation,
 
 - `GET /api/v1/market/prices` now reads the public True Markets REST candle endpoint and returns a read-only normalized snapshot. Historical ingestion and replay use `phase1/` and `data/replay/` with decimal-safe timestamped points.
 - `POST /api/v1/trade/execute` is explicitly disabled and returns `EXECUTION_DISABLED`. The local paper venue is available only through the Phase 1 harness until execution, reconciliation, and kill-plane gates pass.
+- `GET /api/v1/agent/status`, `POST /api/v1/paper/intent`, and `POST /api/v1/paper/kill` are Rust-owned paper-agent endpoints. They own paper positions, idempotency, and kill state in the server process; they never call a trading venue.
 - There is intentionally no public quant-analysis endpoint. Research outputs must come from the replayable Phase 1/quant contracts and are not presented as live signals.
+- `python3 -m phase1.cli validate --input <fixture>` runs walk-forward folds, point-in-time availability/leakage checks, and disagreement evidence. Calibration is diagnostic-only and never approves a signal. Batch-captured fixtures are expected to block when their `available_at` timestamps are after the historical decision clock.
 
 ## Capacitor
 

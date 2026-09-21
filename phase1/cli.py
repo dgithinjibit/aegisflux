@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .replay import load_fixture, snapshot_digest
 from .risk import RiskContext, decision_json, evaluate
 from packages.aegisflux.coordinator import AegisFluxCoordinator, RunRequest
 from packages.aegisflux.agent import AgentConfig, AgentRuntime, AgentState
+from .validation import WalkForwardConfig, disagreement, walk_forward
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -111,6 +113,15 @@ def cmd_agent_run(args: argparse.Namespace) -> int:
     return 0 if runtime.state != AgentState.BLOCKED else 2
 
 
+def cmd_validate(args: argparse.Namespace) -> int:
+    points = load_fixture(args.input)
+    folds = walk_forward(points, WalkForwardConfig(train_size=args.train_size, test_size=args.test_size, horizon=args.horizon, embargo=args.embargo, min_train_points=args.min_train_points))
+    proposals = generate(points, snapshot_id=snapshot_digest(points))
+    evidence = [asdict(disagreement(proposal, threshold=args.max_disagreement)) for proposal in proposals]
+    print(json.dumps({"validation_version": "walk-forward-v1", "input": str(args.input), "folds": [asdict(fold) for fold in folds], "disagreement": evidence, "approval_effect": "none"}, indent=2))
+    return 0 if folds and all(fold.status == "accepted" for fold in folds) else 2
+
+
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m phase1.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -145,6 +156,15 @@ def parser() -> argparse.ArgumentParser:
     agent.add_argument("--max-disagreement", default="0.5")
     agent.add_argument("--reference-risk-engine", action="store_true", help="Use the non-production Python reference policy; never enables venue execution")
     agent.set_defaults(func=cmd_agent_run)
+    validate = sub.add_parser("validate")
+    validate.add_argument("--input", type=Path, required=True)
+    validate.add_argument("--train-size", type=int, default=20)
+    validate.add_argument("--test-size", type=int, default=5)
+    validate.add_argument("--horizon", type=int, default=1)
+    validate.add_argument("--embargo", type=int, default=0)
+    validate.add_argument("--min-train-points", type=int, default=8)
+    validate.add_argument("--max-disagreement", default="0.5")
+    validate.set_defaults(func=cmd_validate)
     return parser
 
 
